@@ -10,7 +10,7 @@ import {
   StatusBar,
   RefreshControl,
 } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+
 import { PieChart, BarChart } from 'react-native-gifted-charts';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
@@ -50,15 +50,19 @@ export default function DashboardScreen() {
   const refreshAllData = useCallback(async (isPullToRefresh = false) => {
     if (isPullToRefresh) {
       setRefreshing(true);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      try {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      } catch {
+        // ignore
+      }
     }
     try {
       await Promise.allSettled([
-        loadCards(),
-        loadCategories(),
-        loadStatements(),
-        loadTransactions(),
-        loadSummary(),
+        useCardsStore.getState().loadCards(),
+        useCategoriesStore.getState().loadCategories(),
+        useStatementsStore.getState().loadStatements(),
+        useTransactionsStore.getState().loadTransactions(),
+        useTransactionsStore.getState().loadSummary(),
       ]);
     } catch (e) {
       console.error('Failed to refresh dashboard data:', e);
@@ -67,9 +71,9 @@ export default function DashboardScreen() {
         setRefreshing(false);
       }
     }
-  }, [loadCards, loadCategories, loadStatements, loadTransactions, loadSummary]);
+  }, []);
 
-  // Auto-refresh data when the screen is focused (e.g. returning after adding/editing transactions or cards)
+  // Auto-refresh data when the screen is focused
   useFocusEffect(
     useCallback(() => {
       refreshAllData(false);
@@ -80,14 +84,14 @@ export default function DashboardScreen() {
   useEffect(() => {
     const loadTxData = async () => {
       try {
-        await loadTransactions();
-        await loadSummary();
+        await useTransactionsStore.getState().loadTransactions();
+        await useTransactionsStore.getState().loadSummary();
       } catch (e) {
         console.error('Dashboard tx load error:', e);
       }
     };
     loadTxData();
-  }, [filters, loadTransactions, loadSummary]);
+  }, [filters]);
 
   const currency = settings.currency || '₹';
 
@@ -338,7 +342,7 @@ export default function DashboardScreen() {
         }
       >
         {/* Header */}
-        <Animated.View entering={FadeInDown.delay(100).duration(500)} style={styles.header}>
+        <View style={styles.header}>
           <View>
             <Text style={styles.title}>Dashboard</Text>
             <Text style={styles.subtitle}>Financial Overview & Spend Analytics</Text>
@@ -349,7 +353,7 @@ export default function DashboardScreen() {
           >
             <IconUser size={18} color={theme.colors.primary} />
           </TouchableOpacity>
-        </Animated.View>
+        </View>
 
         {/* Compact Upcoming Bills Table */}
         <UpcomingBills />
@@ -419,7 +423,7 @@ export default function DashboardScreen() {
                       <View
                         style={[
                           styles.cardPillDot,
-                          { backgroundColor: card.appearance.gradientStart || theme.colors.primary },
+                          { backgroundColor: card.appearance?.gradientStart || theme.colors.primary },
                         ]}
                       />
                       <Text
@@ -439,7 +443,7 @@ export default function DashboardScreen() {
         )}
 
         {/* Card Totals Table */}
-        <Animated.View entering={FadeInDown.delay(150).duration(500)} style={styles.cardTotalsCard}>
+        <View style={styles.cardTotalsCard}>
           <View style={styles.cardTotalsHeader}>
             <Text style={styles.sectionTitle}>Card Spending</Text>
             <Text style={styles.cardTotalsTotalAmount}>
@@ -535,10 +539,10 @@ export default function DashboardScreen() {
               <Text style={styles.emptyText}>No spending recorded in this period</Text>
             )}
           </View>
-        </Animated.View>
+        </View>
 
         {/* Spending Overview Card with Functional Category/Card/Nature Toggle */}
-        <Animated.View entering={FadeInDown.delay(200).duration(500)} style={styles.overviewCard}>
+        <View style={styles.overviewCard}>
           <View style={styles.overviewHeader}>
             <View>
               <Text style={styles.sectionTitle}>Spending Breakdown</Text>
@@ -735,10 +739,10 @@ export default function DashboardScreen() {
               )}
             </View>
           </View>
-        </Animated.View>
+        </View>
 
         {/* Dedicated Acche vs Faltu Overview Card */}
-        <Animated.View entering={FadeInDown.delay(220).duration(500)} style={styles.chartCard}>
+        <View style={styles.chartCard}>
           <View style={styles.chartCardHeader}>
             <View>
               <Text style={styles.sectionTitle}>Acche vs Faltu</Text>
@@ -807,10 +811,10 @@ export default function DashboardScreen() {
               </Text>
             </View>
           </View>
-        </Animated.View>
+        </View>
 
         {/* 6-Month Spending Trend Bar Chart */}
-        <Animated.View entering={FadeInDown.delay(250).duration(500)} style={styles.chartCard}>
+        <View style={styles.chartCard}>
           <View style={styles.chartCardHeader}>
             <View>
               <Text style={styles.sectionTitle}>6-Month Trend</Text>
@@ -844,10 +848,10 @@ export default function DashboardScreen() {
               <Text style={styles.emptyText}>No trend data available</Text>
             </View>
           )}
-        </Animated.View>
+        </View>
 
         {/* Analytical Activity Feed */}
-        <Animated.View entering={FadeInDown.delay(300).duration(500)} style={styles.recentSection}>
+        <View style={styles.recentSection}>
           <View style={styles.recentHeader}>
             <View style={styles.recentTitleRow}>
               <Text style={styles.sectionTitle}>Recent Activity</Text>
@@ -945,7 +949,7 @@ export default function DashboardScreen() {
                                 styles.cardChipDot,
                                 {
                                   backgroundColor:
-                                    card.appearance.gradientStart || theme.colors.primary,
+                                    card.appearance?.gradientStart || theme.colors.primary,
                                 },
                               ]}
                             />
@@ -982,7 +986,7 @@ export default function DashboardScreen() {
               </View>
             )}
           </View>
-        </Animated.View>
+        </View>
       </ScrollView>
     </View>
   );

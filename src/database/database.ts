@@ -17,12 +17,9 @@ export const getDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
     try {
       const db = await SQLite.openDatabaseAsync('suidhaaga.db');
       try {
-        await db.execAsync(`
-          PRAGMA journal_mode = WAL;
-          PRAGMA busy_timeout = 10000;
-        `);
+        await db.execAsync('PRAGMA busy_timeout = 5000;');
       } catch (pragmaErr) {
-        console.warn('Could not set WAL pragma:', pragmaErr);
+        console.warn('Could not set busy_timeout pragma:', pragmaErr);
       }
       dbInstance = db;
       return db;

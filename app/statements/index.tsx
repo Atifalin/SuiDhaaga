@@ -345,7 +345,7 @@ export default function StatementsListScreen() {
                   activeOpacity={0.8}
                 >
                   <LinearGradient
-                    colors={[card.appearance.gradientStart, card.appearance.gradientEnd]}
+                    colors={[card.appearance?.gradientStart, card.appearance?.gradientEnd]}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={styles.cardFilterColorDot}
@@ -451,7 +451,7 @@ export default function StatementsListScreen() {
                 {/* Header Strip Gradient */}
                 {card && (
                   <LinearGradient
-                    colors={[card.appearance.gradientStart, card.appearance.gradientEnd]}
+                    colors={[card.appearance?.gradientStart, card.appearance?.gradientEnd]}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
                     style={styles.cardGradientStrip}

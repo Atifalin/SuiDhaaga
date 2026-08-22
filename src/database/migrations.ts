@@ -179,4 +179,23 @@ export const runMigrations = async (db: SQLite.SQLiteDatabase): Promise<void> =>
     await db.runAsync('INSERT INTO schema_version (version) VALUES (5)');
     currentVersion = 5;
   }
+
+  if (currentVersion < 6) {
+    await db.runAsync(`
+      CREATE TABLE IF NOT EXISTS sheet_cycles (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        start_date TEXT NOT NULL,
+        end_date TEXT NOT NULL,
+        dates_json TEXT NOT NULL,
+        data_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    `);
+
+    await db.runAsync('INSERT INTO schema_version (version) VALUES (6)');
+    currentVersion = 6;
+  }
 };
+

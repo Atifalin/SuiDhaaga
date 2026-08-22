@@ -12,49 +12,71 @@ export function IconDashboard({ size = 22, color = "#6366F1", strokeWidth = 2, f
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Rect
-        x="3"
-        y="3"
-        width="7"
-        height="9"
-        rx="2"
+        x={3}
+        y={3}
+        width={7}
+        height={9}
+        rx={2}
         stroke={color}
         strokeWidth={strokeWidth}
         fill={focused ? color : "none"}
         fillOpacity={focused ? 0.2 : 0}
       />
       <Rect
-        x="14"
-        y="3"
-        width="7"
-        height="5"
-        rx="2"
+        x={14}
+        y={3}
+        width={7}
+        height={5}
+        rx={2}
         stroke={color}
         strokeWidth={strokeWidth}
         fill={focused ? color : "none"}
         fillOpacity={focused ? 0.2 : 0}
       />
       <Rect
-        x="14"
-        y="12"
-        width="7"
-        height="9"
-        rx="2"
+        x={14}
+        y={12}
+        width={7}
+        height={9}
+        rx={2}
         stroke={color}
         strokeWidth={strokeWidth}
         fill={focused ? color : "none"}
         fillOpacity={focused ? 0.2 : 0}
       />
       <Rect
-        x="3"
-        y="16"
-        width="7"
-        height="5"
-        rx="2"
+        x={3}
+        y={16}
+        width={7}
+        height={5}
+        rx={2}
         stroke={color}
         strokeWidth={strokeWidth}
         fill={focused ? color : "none"}
         fillOpacity={focused ? 0.2 : 0}
       />
+    </Svg>
+  );
+}
+
+export function IconSheet({ size = 22, color = "#107C41", strokeWidth = 2, focused }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect
+        x={3}
+        y={3}
+        width={18}
+        height={18}
+        rx={3}
+        stroke={color}
+        strokeWidth={strokeWidth}
+        fill={focused ? color : "none"}
+        fillOpacity={focused ? 0.15 : 0}
+      />
+      <Path d="M3 9H21" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Path d="M3 15H21" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Path d="M9 3V21" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Path d="M15 3V21" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
     </Svg>
   );
 }
@@ -86,9 +108,9 @@ export function IconSettings({ size = 22, color = "#6366F1", strokeWidth = 2, fo
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Circle
-        cx="12"
-        cy="12"
-        r="3"
+        cx={12}
+        cy={12}
+        r={3}
         stroke={color}
         strokeWidth={strokeWidth}
         fill={focused ? color : "none"}

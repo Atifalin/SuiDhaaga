@@ -92,13 +92,19 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
       const rawSummary = await getSpendingSummaryQuery(db, cardId, effectiveStart, effectiveEnd);
       
       // Calculate previous period (same duration, shifted back)
-      const startMs = new Date(effectiveStart).getTime();
-      const endMs = new Date(effectiveEnd).getTime();
-      const durationMs = endMs - startMs;
-      const prevStart = new Date(startMs - durationMs).toISOString().split('T')[0];
-      const prevEnd = new Date(startMs - 1).toISOString().split('T')[0];
-      
-      const previousPeriodTotal = await getPreviousPeriodTotal(db, cardId, prevStart, prevEnd);
+      let previousPeriodTotal = 0;
+      try {
+        const startMs = new Date(effectiveStart).getTime();
+        const endMs = new Date(effectiveEnd).getTime();
+        if (!isNaN(startMs) && !isNaN(endMs) && endMs >= startMs) {
+          const durationMs = endMs - startMs;
+          const prevStart = new Date(startMs - durationMs).toISOString().split('T')[0];
+          const prevEnd = new Date(startMs - 1).toISOString().split('T')[0];
+          previousPeriodTotal = await getPreviousPeriodTotal(db, cardId, prevStart, prevEnd);
+        }
+      } catch (e) {
+        console.warn('Could not compute previous period total:', e);
+      }
       
       const percentChange = previousPeriodTotal > 0
         ? ((rawSummary.totalSpent - previousPeriodTotal) / previousPeriodTotal) * 100

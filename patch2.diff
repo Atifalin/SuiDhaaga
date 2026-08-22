@@ -1,0 +1,17 @@
+--- src/components/cards/CreditCard3D.tsx
++++ src/components/cards/CreditCard3D.tsx
+@@ -14,10 +14,11 @@
+ 
+ interface CreditCard3DProps {
+   card: Card;
+-  interactive?: boolean;
+-  width: number;
++  interactive?: boolean;
++  width?: number;
+ }
+ 
+-export function CreditCard3D({ card, width }: CreditCard3DProps) {
++export function CreditCard3D({ card, width: propWidth }: CreditCard3DProps) {
++  const width = propWidth || 350;
+   const height = width * 0.63; // Standard credit card aspect ratio ~1.58
+   const scale = width / 380;

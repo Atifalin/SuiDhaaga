@@ -10,7 +10,7 @@ import {
   StatusBar,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
 import {
   IconCreditCard,
@@ -215,12 +215,12 @@ export default function SettingsScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
-        <Animated.View entering={FadeInDown.duration(500)} style={styles.header}>
+        <View style={styles.header}>
           <Text style={styles.title}>Settings</Text>
-        </Animated.View>
+        </View>
 
         {/* Profile Card */}
-        <Animated.View entering={FadeInDown.delay(100).duration(500)} style={styles.profileCard}>
+        <View style={styles.profileCard}>
           <View style={styles.avatar}>
             <IconUser size={22} color={theme.colors.primary} />
           </View>
@@ -234,13 +234,12 @@ export default function SettingsScreen() {
           >
             <Text style={styles.settingsItemChevron}>›</Text>
           </TouchableOpacity>
-        </Animated.View>
+        </View>
 
         {/* Settings Sections */}
         {sections.map((section, sectionIndex) => (
-          <Animated.View
+          <View
             key={section.title}
-            entering={FadeInDown.delay(200 + sectionIndex * 50).duration(500)}
             style={styles.section}
           >
             <Text style={styles.sectionTitle}>{section.title}</Text>
@@ -275,7 +274,7 @@ export default function SettingsScreen() {
                 </TouchableOpacity>
               ))}
             </View>
-          </Animated.View>
+          </View>
         ))}
 
         {/* App Version Footer */}

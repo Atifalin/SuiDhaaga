@@ -10,7 +10,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
 
 import { AppTheme } from '@/src/constants/theme';
@@ -25,6 +25,7 @@ import { TransactionRow } from '@/src/components/transactions/TransactionRow';
 import { IconCreditCard, IconReceipt, IconUser } from '@/src/components/common/Icons';
 import { CardQuickSwitcherModal } from '@/src/components/cards/CardQuickSwitcherModal';
 import * as Haptics from 'expo-haptics';
+import { safeHapticSelection, safeHapticImpact } from '@/src/utils/haptics';
 
 export default function HomeScreen() {
   const theme = useAppTheme();
@@ -44,14 +45,18 @@ export default function HomeScreen() {
   const refreshAllData = useCallback(async (isPullToRefresh = false) => {
     if (isPullToRefresh) {
       setRefreshing(true);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      try {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      } catch {
+        // ignore
+      }
     }
     try {
       await Promise.allSettled([
-        loadCards(),
-        loadTransactions(),
-        loadCategories(),
-        loadStatements(),
+        useCardsStore.getState().loadCards(),
+        useTransactionsStore.getState().loadTransactions(),
+        useCategoriesStore.getState().loadCategories(),
+        useStatementsStore.getState().loadStatements(),
       ]);
     } catch (e) {
       console.error('Failed to refresh home data:', e);
@@ -60,7 +65,7 @@ export default function HomeScreen() {
         setRefreshing(false);
       }
     }
-  }, [loadCards, loadTransactions, loadCategories, loadStatements]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -158,7 +163,7 @@ export default function HomeScreen() {
         }
       >
         {/* Header */}
-        <Animated.View entering={FadeInDown.duration(500)} style={styles.header}>
+        <View style={styles.header}>
           <View>
             <Text style={styles.greeting}>{greeting}</Text>
             <Text style={styles.userName}>{settings.userName || 'User'}</Text>
@@ -170,10 +175,49 @@ export default function HomeScreen() {
               </Text>
             </View>
           </TouchableOpacity>
-        </Animated.View>
+        </View>
+
+        {/* Quick-Entry Widgets Strip */}
+        <View style={styles.quickWidgetsStrip}>
+          <TouchableOpacity
+            style={styles.quickWidgetCard}
+            onPress={() => {
+              safeHapticSelection();
+              router.push('/transactions/add');
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.quickWidgetIconBg, { backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.2)' : 'rgba(99, 102, 241, 0.1)' }]}>
+              <Text style={styles.quickWidgetEmoji}>⚡</Text>
+            </View>
+            <View style={styles.quickWidgetTextCol}>
+              <Text style={styles.quickWidgetTitle}>Usual Add</Text>
+              <Text style={styles.quickWidgetSubtitle}>Full form & tags</Text>
+            </View>
+            <Text style={styles.quickWidgetChevron}>›</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.quickWidgetCard, styles.quickWidgetExcelCard]}
+            onPress={() => {
+              safeHapticSelection();
+              router.push({ pathname: '/sheet', params: { quickAdd: 'true' } } as any);
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.quickWidgetIconBg, { backgroundColor: theme.isDark ? 'rgba(16, 124, 65, 0.25)' : 'rgba(16, 124, 65, 0.12)' }]}>
+              <Text style={styles.quickWidgetEmoji}>📊</Text>
+            </View>
+            <View style={styles.quickWidgetTextCol}>
+              <Text style={[styles.quickWidgetTitle, { color: '#107C41' }]}>Excel Add</Text>
+              <Text style={styles.quickWidgetSubtitle}>Dad's 3-sec entry</Text>
+            </View>
+            <Text style={[styles.quickWidgetChevron, { color: '#107C41' }]}>›</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Cards Section */}
-        <Animated.View entering={FadeInDown.delay(200).duration(500)} style={styles.cardsSection}>
+        <View style={styles.cardsSection}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleRow}>
               <Text style={styles.sectionTitle}>Your Cards</Text>
@@ -259,7 +303,7 @@ export default function HomeScreen() {
               <Text style={styles.emptyCardSubtitle}>Tap to add your first card</Text>
             </TouchableOpacity>
           )}
-        </Animated.View>
+        </View>
 
         {/* Wallet Quick Switcher Search Modal */}
         <CardQuickSwitcherModal
@@ -275,7 +319,7 @@ export default function HomeScreen() {
 
         {/* Selected Card Enriched Details Card */}
         {selectedCard && (
-          <Animated.View entering={FadeInDown.delay(300).duration(500)} style={styles.summarySection}>
+          <View style={styles.summarySection}>
             <TouchableOpacity 
               style={styles.summaryCard}
               onPress={() => router.push(`/cards/${selectedCard.id}`)}
@@ -288,7 +332,7 @@ export default function HomeScreen() {
                     <View
                       style={[
                         styles.cardDot,
-                        { backgroundColor: selectedCard.appearance.gradientStart || theme.colors.primary },
+                        { backgroundColor: selectedCard.appearance?.gradientStart || theme.colors.primary },
                       ]}
                     />
                     <Text style={styles.summaryTitle} numberOfLines={1}>
@@ -386,12 +430,12 @@ export default function HomeScreen() {
                 </View>
               )}
             </TouchableOpacity>
-          </Animated.View>
+          </View>
         )}
 
         {/* Front-and-Center Add Transaction Action Button */}
         {cards.length > 0 && (
-          <Animated.View entering={FadeInDown.delay(350).duration(500)} style={styles.addTxCTAContainer}>
+          <View style={styles.addTxCTAContainer}>
             <TouchableOpacity 
               style={styles.addTxCTAButton}
               onPress={() => router.push('/transactions/add')}
@@ -408,11 +452,11 @@ export default function HomeScreen() {
               </View>
               <Text style={styles.addTxChevron}>›</Text>
             </TouchableOpacity>
-          </Animated.View>
+          </View>
         )}
 
         {/* Recent Transactions Section */}
-        <Animated.View entering={FadeInDown.delay(400).duration(500)} style={styles.transactionsSection}>
+        <View style={styles.transactionsSection}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Recent Transactions</Text>
             <TouchableOpacity onPress={() => router.push('/transactions/history')}>
@@ -466,7 +510,7 @@ export default function HomeScreen() {
               </Text>
             </View>
           )}
-        </Animated.View>
+        </View>
       </ScrollView>
     </View>
   );
@@ -867,6 +911,57 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       fontSize: 12,
       color: theme.colors.textSecondary,
       textAlign: 'center',
+    },
+    quickWidgetsStrip: {
+      flexDirection: 'row',
+      paddingHorizontal: theme.spacing['2xl'],
+      gap: theme.spacing.md,
+      marginBottom: theme.spacing.xl,
+    },
+    quickWidgetCard: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radii.xl,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      ...theme.shadows.sm,
+    },
+    quickWidgetExcelCard: {
+      borderColor: theme.isDark ? '#107C41' : '#A7F3D0',
+    },
+    quickWidgetIconBg: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: 8,
+    },
+    quickWidgetEmoji: {
+      fontSize: 16,
+    },
+    quickWidgetTextCol: {
+      flex: 1,
+    },
+    quickWidgetTitle: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: theme.colors.text,
+    },
+    quickWidgetSubtitle: {
+      fontSize: 10,
+      color: theme.colors.textTertiary,
+      marginTop: 1,
+    },
+    quickWidgetChevron: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: theme.colors.textTertiary,
+      marginLeft: 4,
     },
   });
 };

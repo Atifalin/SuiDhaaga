@@ -4,7 +4,9 @@ import { View, StyleSheet, Platform, Text } from 'react-native';
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
 import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
-import { IconDashboard, IconHome, IconSettings } from '@/src/components/common/Icons';
+import { IconDashboard, IconHome, IconSettings, IconSheet } from '@/src/components/common/Icons';
+
+export { ErrorBoundary } from 'expo-router';
 
 export default function TabLayout() {
   const theme = useAppTheme();
@@ -24,12 +26,12 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen
-        name="dashboard"
+        name="index"
         options={{
-          title: 'Dashboard',
+          title: 'Home',
           tabBarIcon: ({ focused }) => (
             <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
-              <IconDashboard
+              <IconHome
                 size={20}
                 color={focused ? theme.colors.primary : theme.colors.textTertiary}
                 focused={focused}
@@ -40,12 +42,28 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="index"
+        name="sheet"
         options={{
-          title: 'Home',
+          title: 'Sheets',
           tabBarIcon: ({ focused }) => (
             <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
-              <IconHome
+              <IconSheet
+                size={20}
+                color={focused ? '#107C41' : theme.colors.textTertiary}
+                focused={focused}
+                strokeWidth={focused ? 2.2 : 1.8}
+              />
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="dashboard"
+        options={{
+          title: 'Dashboard',
+          tabBarIcon: ({ focused }) => (
+            <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
+              <IconDashboard
                 size={20}
                 color={focused ? theme.colors.primary : theme.colors.textTertiary}
                 focused={focused}
@@ -77,28 +95,22 @@ export default function TabLayout() {
 
 const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
   const bottomInset = insets.bottom;
-  const bottomPadding = bottomInset > 0 ? bottomInset + (Platform.OS === 'android' ? 6 : 0) : (Platform.OS === 'ios' ? 24 : 16);
-  const tabBarHeight = 58 + bottomPadding;
+  const bottomPadding = bottomInset > 0 ? bottomInset : (Platform.OS === 'ios' ? 20 : 10);
+  const tabBarHeight = 56 + bottomPadding;
 
   return StyleSheet.create({
     tabBar: {
-      position: 'absolute',
-      bottom: 0,
-      left: 0,
-      right: 0,
-      height: tabBarHeight,
-      paddingBottom: bottomPadding,
-      paddingTop: 8,
       backgroundColor: theme.colors.surface,
       borderTopWidth: 1,
       borderTopColor: theme.colors.border,
-      elevation: 12,
+      height: tabBarHeight,
+      paddingBottom: bottomPadding,
+      paddingTop: 6,
+      elevation: 8,
       shadowColor: '#000',
-      shadowOffset: { width: 0, height: -4 },
-      shadowOpacity: theme.isDark ? 0.3 : 0.06,
-      shadowRadius: 12,
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
+      shadowOffset: { width: 0, height: -2 },
+      shadowOpacity: theme.isDark ? 0.2 : 0.05,
+      shadowRadius: 4,
     },
     tabBarLabel: {
       fontSize: 11,
@@ -106,18 +118,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       marginTop: 2,
     },
     tabBarItem: {
-      paddingTop: 4,
-    },
-    iconContainer: {
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    iconContainerActive: {
-      // Active state styling
-    },
-    emojiContainer: {
-      alignItems: 'center',
-      justifyContent: 'center',
+      paddingVertical: 2,
     },
     iconWrapper: {
       alignItems: 'center',
@@ -128,34 +129,6 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     },
     iconWrapperActive: {
       backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
-    },
-    emojiIcon: {
-      fontSize: 24,
-      opacity: 0.5,
-    },
-    emojiIconActive: {
-      opacity: 1,
-    },
-    addButtonOuter: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: -20,
-    },
-    addButton: {
-      width: 56,
-      height: 56,
-      borderRadius: 28,
-      backgroundColor: theme.colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      shadowColor: theme.colors.primary,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-      elevation: 8,
-    },
-    addButtonActive: {
-      backgroundColor: theme.colors.primaryDark ?? '#3730A3',
     },
   });
 };

@@ -123,10 +123,13 @@ export interface SpendingSummary {
     cardId: string;
     total: number;
   }>;
+  byNature?: { nature: ExpenseNature; total: number; count: number }[];
   dailySpending: Array<{
     date: string;
     amount: number;
   }>;
+  monthlyTrend?: { month: string; total: number }[];
+  sixMonthTrend?: { month: string; total: number }[];
 }
 
 // Currency options
@@ -135,3 +138,5 @@ export interface CurrencyOption {
   code: string;
   name: string;
 }
+
+export * from './sheet';

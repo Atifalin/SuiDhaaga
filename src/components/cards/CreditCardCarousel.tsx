@@ -1,13 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { View, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
-import Animated, {
-  useSharedValue,
-  useAnimatedScrollHandler,
-  interpolate,
-  Extrapolation,
-  useAnimatedStyle,
-  SharedValue,
-} from 'react-native-reanimated';
+import { View, StyleSheet, Dimensions, TouchableOpacity, FlatList } from 'react-native';
 
 import { Card } from '@/src/types';
 import { CreditCard3D } from './CreditCard3D';
@@ -37,20 +29,19 @@ export function CreditCardCarousel({
 }: CreditCardCarouselProps) {
   const theme = useAppTheme();
   const styles = getStyles(theme);
-  const scrollX = useSharedValue(initialIndex * SNAP_INTERVAL);
   const flatListRef = useRef<any>(null);
+  const [currentIndex, setCurrentIndex] = React.useState(initialIndex);
 
-  // Sync scroll when selectedIndex is controlled externally
   useEffect(() => {
     if (
       typeof selectedIndex === 'number' &&
       selectedIndex >= 0 &&
       selectedIndex < cards.length
     ) {
+      setCurrentIndex(selectedIndex);
       try {
         flatListRef.current?.scrollToIndex({ index: selectedIndex, animated: true });
       } catch (e) {
-        // Fallback for edge cases during initial layout
         flatListRef.current?.scrollToOffset({
           offset: selectedIndex * SNAP_INTERVAL,
           animated: true,
@@ -59,13 +50,8 @@ export function CreditCardCarousel({
     }
   }, [selectedIndex, cards.length]);
 
-  const scrollHandler = useAnimatedScrollHandler({
-    onScroll: (event) => {
-      scrollX.value = event.contentOffset.x;
-    },
-  });
-
   const handleDotPress = (index: number) => {
+    setCurrentIndex(index);
     onCardIndexChange?.(index);
     try {
       flatListRef.current?.scrollToIndex({ index, animated: true });
@@ -83,7 +69,9 @@ export function CreditCardCarousel({
         activeOpacity={onCardPress ? 0.9 : 1}
         onPress={() => onCardPress?.(item)}
       >
-        <CarouselItem card={item} index={index} scrollX={scrollX} />
+        <View style={styles.itemContainer}>
+          <CreditCard3D card={item} width={CARD_WIDTH} />
+        </View>
       </TouchableOpacity>
     );
   };
@@ -94,7 +82,7 @@ export function CreditCardCarousel({
 
   return (
     <View style={styles.container}>
-      <Animated.FlatList
+      <FlatList
         ref={flatListRef}
         data={cards}
         keyExtractor={(item) => item.id}
@@ -110,60 +98,22 @@ export function CreditCardCarousel({
           offset: SNAP_INTERVAL * index,
           index,
         })}
-        onScroll={scrollHandler}
-        scrollEventThrottle={16}
         onMomentumScrollEnd={(e) => {
           const index = Math.round(e.nativeEvent.contentOffset.x / SNAP_INTERVAL);
-          if (index >= 0 && index < cards.length && onCardIndexChange) {
-            onCardIndexChange(index);
+          if (index >= 0 && index < cards.length) {
+            setCurrentIndex(index);
+            if (onCardIndexChange) {
+              onCardIndexChange(index);
+            }
           }
         }}
       />
       <PaginationDots 
         count={cards.length} 
-        scrollX={scrollX} 
-        itemWidth={SNAP_INTERVAL}
+        currentIndex={currentIndex} 
         onDotPress={handleDotPress}
       />
     </View>
-  );
-}
-
-// Separate component for the animated item to use hooks cleanly
-function CarouselItem({ card, index, scrollX }: { card: Card; index: number; scrollX: SharedValue<number> }) {
-  const theme = useAppTheme();
-  const styles = getStyles(theme);
-  const inputRange = [
-    (index - 1) * SNAP_INTERVAL,
-    index * SNAP_INTERVAL,
-    (index + 1) * SNAP_INTERVAL,
-  ];
-
-  const animatedStyle = useAnimatedStyle(() => {
-    const scale = interpolate(
-      scrollX.value,
-      inputRange,
-      [0.9, 1, 0.9],
-      Extrapolation.CLAMP
-    );
-    
-    const opacity = interpolate(
-      scrollX.value,
-      inputRange,
-      [0.6, 1, 0.6],
-      Extrapolation.CLAMP
-    );
-
-    return {
-      transform: [{ scale }],
-      opacity,
-    };
-  });
-
-  return (
-    <Animated.View style={[styles.itemContainer, animatedStyle]}>
-      <CreditCard3D card={card} width={CARD_WIDTH} />
-    </Animated.View>
   );
 }
 

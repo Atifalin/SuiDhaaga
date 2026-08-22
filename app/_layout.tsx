@@ -5,7 +5,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import 'react-native-reanimated';
 
 import { initializeDatabase } from '@/src/database/database';
 import { useSettingsStore } from '@/src/store/settings';
@@ -133,7 +132,6 @@ function RootLayoutNav() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: theme.colors.background },
-          animation: 'fade',
         }}
       >
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />

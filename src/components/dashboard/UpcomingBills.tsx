@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+
 
 import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
@@ -173,7 +173,7 @@ export function UpcomingBills() {
   };
 
   return (
-    <Animated.View entering={FadeInDown.delay(180).duration(500)} style={styles.container}>
+    <View style={styles.container}>
       {/* Section Header */}
       <View style={styles.header}>
         <View style={styles.headerTitleRow}>
@@ -232,7 +232,7 @@ export function UpcomingBills() {
                       <View
                         style={[
                           styles.cardDot,
-                          { backgroundColor: card.appearance.gradientStart || theme.colors.primary },
+                          { backgroundColor: card.appearance?.gradientStart || theme.colors.primary },
                         ]}
                       />
                     )}
@@ -312,7 +312,7 @@ export function UpcomingBills() {
         onClose={handleClosePayment}
         onSuccess={handlePaymentSuccess}
       />
-    </Animated.View>
+    </View>
   );
 }
 

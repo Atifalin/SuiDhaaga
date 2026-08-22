@@ -55,23 +55,23 @@ export default function OnboardingScreen() {
     >
       <View style={styles.content}>
         {/* Logo */}
-        <Animated.View entering={FadeInDown.delay(100).duration(600)} style={styles.logoContainer}>
+        <View style={styles.logoContainer}>
           <View style={styles.logoCircle}>
             <Text style={styles.logoEmoji}>🧵</Text>
           </View>
-        </Animated.View>
+        </View>
 
         {/* Welcome Text */}
-        <Animated.View entering={FadeInDown.delay(200).duration(600)} style={styles.textContainer}>
+        <View style={styles.textContainer}>
           <Text style={styles.welcomeTitle}>Welcome to SuiDhaaga</Text>
           <Text style={styles.welcomeSubtitle}>
             Your personal expense tracker.{'\n'}
             Record any expense in under 10 seconds.
           </Text>
-        </Animated.View>
+        </View>
 
         {/* Name Input */}
-        <Animated.View entering={FadeInDown.delay(400).duration(600)} style={styles.inputContainer}>
+        <View style={styles.inputContainer}>
           <Text style={styles.inputLabel}>What should we call you?</Text>
           <TextInput
             style={styles.nameInput}
@@ -88,10 +88,10 @@ export default function OnboardingScreen() {
           <Text style={styles.inputHint}>
             This will be used for your greeting. You can change it later in Settings.
           </Text>
-        </Animated.View>
+        </View>
 
         {/* Continue Button */}
-        <Animated.View entering={FadeInUp.delay(600).duration(600)} style={styles.buttonContainer}>
+        <View style={styles.buttonContainer}>
           <TouchableOpacity
             style={[styles.continueButton, isSubmitting && styles.continueButtonDisabled]}
             onPress={handleContinue}
@@ -102,7 +102,7 @@ export default function OnboardingScreen() {
               {isSubmitting ? 'Setting up...' : 'Get Started'}
             </Text>
           </TouchableOpacity>
-        </Animated.View>
+        </View>
       </View>
     </KeyboardAvoidingView>
   );

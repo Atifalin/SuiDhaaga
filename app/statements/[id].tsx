@@ -339,7 +339,7 @@ export default function StatementDetailScreen() {
           <View style={styles.statementBanner}>
             {primaryCard && (
               <LinearGradient
-                colors={[primaryCard.appearance.gradientStart, primaryCard.appearance.gradientEnd]}
+                colors={[primaryCard.appearance?.gradientStart, primaryCard.appearance?.gradientEnd]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.bannerGradientHeader}
@@ -461,7 +461,7 @@ export default function StatementDetailScreen() {
                   <View style={styles.breakdownHeaderRow}>
                     <View style={styles.breakdownCardInfo}>
                       <LinearGradient
-                        colors={[item.card.appearance.gradientStart, item.card.appearance.gradientEnd]}
+                        colors={[item.card.appearance?.gradientStart, item.card.appearance?.gradientEnd]}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 1, y: 1 }}
                         style={styles.breakdownMiniThumb}
@@ -497,7 +497,7 @@ export default function StatementDetailScreen() {
                         styles.progressBarFill,
                         {
                           width: `${Math.max(item.percentage, 4)}%`,
-                          backgroundColor: item.card.appearance.gradientStart,
+                          backgroundColor: item.card.appearance?.gradientStart,
                         },
                       ]}
                     />

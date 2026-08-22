@@ -7,16 +7,6 @@ import {
   Dimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withRepeat,
-  withSequence,
-  withDelay,
-  interpolate,
-  Extrapolation,
-} from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 
 import { useSettingsStore } from '@/src/store/settings';
@@ -25,8 +15,6 @@ import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
-
-const { width, height } = Dimensions.get('window');
 
 export default function UnlockScreen() {
   const theme = useAppTheme();
@@ -37,31 +25,7 @@ export default function UnlockScreen() {
   const [biometricType, setBiometricType] = React.useState<'fingerprint' | 'face' | 'iris' | 'pin' | 'none'>('none');
   const [error, setError] = React.useState<string | null>(null);
 
-  // Animations
-  const logoScale = useSharedValue(0.8);
-  const logoOpacity = useSharedValue(0);
-  const lockScale = useSharedValue(1);
-  const buttonOpacity = useSharedValue(0);
-  const buttonTranslateY = useSharedValue(30);
-
   useEffect(() => {
-    // Entrance animations
-    logoScale.value = withSpring(1, { damping: 15, stiffness: 100 });
-    logoOpacity.value = withSpring(1, { damping: 20 });
-    buttonOpacity.value = withDelay(400, withSpring(1));
-    buttonTranslateY.value = withDelay(400, withSpring(0, { damping: 15 }));
-
-    // Subtle pulse on lock icon
-    lockScale.value = withRepeat(
-      withSequence(
-        withSpring(1.05, { damping: 10 }),
-        withSpring(1, { damping: 10 })
-      ),
-      -1,
-      true
-    );
-
-    // Check biometric availability
     checkBiometrics();
   }, []);
 
@@ -70,7 +34,6 @@ export default function UnlockScreen() {
     setBiometricType(type);
 
     if (available) {
-      // Auto-trigger biometric on mount
       handleUnlock();
     }
   }, []);
@@ -78,7 +41,6 @@ export default function UnlockScreen() {
   const handleUnlock = useCallback(async () => {
     setError(null);
     
-    // In simulator/development without biometrics, just unlock
     if (biometricType === 'none' || __DEV__) {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setAuthenticated(true);
@@ -98,20 +60,6 @@ export default function UnlockScreen() {
     }
   }, [biometricType]);
 
-  const logoAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: logoScale.value }],
-    opacity: logoOpacity.value,
-  }));
-
-  const lockAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: lockScale.value }],
-  }));
-
-  const buttonAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: buttonOpacity.value,
-    transform: [{ translateY: buttonTranslateY.value }],
-  }));
-
   const biometricLabel = getBiometricLabel(biometricType);
   const biometricIcon = biometricType === 'face' ? '👤' : 
                         biometricType === 'fingerprint' ? '👆' : 
@@ -126,24 +74,21 @@ export default function UnlockScreen() {
         end={{ x: 1, y: 1 }}
       />
 
-      {/* Logo & Branding */}
-      <Animated.View style={[styles.logoContainer, logoAnimatedStyle]}>
-        <Animated.View style={[styles.lockIconContainer, lockAnimatedStyle]}>
+      <View style={styles.logoContainer}>
+        <View style={styles.lockIconContainer}>
           <Text style={styles.lockIcon}>🧵</Text>
-        </Animated.View>
+        </View>
         <Text style={styles.appName}>SuiDhaaga</Text>
         <Text style={styles.tagline}>Dad's Expense Tracker</Text>
-      </Animated.View>
+      </View>
 
-      {/* Greeting */}
       {settings.userName ? (
-        <Animated.View style={[styles.greetingContainer, buttonAnimatedStyle]}>
+        <View style={styles.greetingContainer}>
           <Text style={styles.greeting}>Welcome back, {settings.userName}</Text>
-        </Animated.View>
+        </View>
       ) : null}
 
-      {/* Unlock Button */}
-      <Animated.View style={[styles.bottomContainer, buttonAnimatedStyle]}>
+      <View style={styles.bottomContainer}>
         <TouchableOpacity
           style={styles.unlockButton}
           onPress={handleUnlock}
@@ -165,7 +110,7 @@ export default function UnlockScreen() {
             </TouchableOpacity>
           </View>
         ) : null}
-      </Animated.View>
+      </View>
     </View>
   );
 }
@@ -174,14 +119,8 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
-  },
-  content: {
-    flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingTop: Math.max(insets.top, 24),
-    paddingBottom: Math.max(insets.bottom, 24),
+    alignItems: 'center',
   },
   logoContainer: {
     alignItems: 'center',
