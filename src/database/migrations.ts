@@ -197,5 +197,149 @@ export const runMigrations = async (db: SQLite.SQLiteDatabase): Promise<void> =>
     await db.runAsync('INSERT INTO schema_version (version) VALUES (6)');
     currentVersion = 6;
   }
+
+  if (currentVersion < 7) {
+    await db.withTransactionAsync(async () => {
+      await db.runAsync(`
+        CREATE TABLE IF NOT EXISTS captures (
+          id TEXT PRIMARY KEY,
+          source TEXT NOT NULL,
+          source_app TEXT,
+          sender TEXT,
+          raw_text TEXT NOT NULL,
+          raw_hash TEXT NOT NULL,
+          direction TEXT NOT NULL DEFAULT 'debit',
+          amount REAL,
+          currency TEXT DEFAULT 'INR',
+          merchant TEXT,
+          card_last_four TEXT,
+          bank_hint TEXT,
+          txn_date TEXT,
+          matched_card_id TEXT REFERENCES cards(id),
+          suggested_category_id TEXT,
+          duplicate_of_transaction_id TEXT,
+          confidence REAL DEFAULT 0,
+          parse_engine TEXT DEFAULT 'rules',
+          receipt_uri TEXT,
+          status TEXT NOT NULL DEFAULT 'pending',
+          transaction_id TEXT,
+          received_at TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+
+      await db.runAsync('CREATE UNIQUE INDEX IF NOT EXISTS idx_captures_hash ON captures(raw_hash)');
+      await db.runAsync('CREATE INDEX IF NOT EXISTS idx_captures_status ON captures(status)');
+
+      const tableInfo = await db.getAllAsync<{name: string}>("PRAGMA table_info(transactions)");
+      const columnNames = tableInfo.map(info => info.name);
+
+      if (!columnNames.includes('source')) {
+        await db.runAsync("ALTER TABLE transactions ADD COLUMN source TEXT DEFAULT 'manual'");
+      }
+      if (!columnNames.includes('capture_id')) {
+        await db.runAsync('ALTER TABLE transactions ADD COLUMN capture_id TEXT');
+      }
+
+      const captureSettings = [
+        ['captureSmsEnabled', 'false'],
+        ['captureNotificationsEnabled', 'false'],
+        ['captureNotify', 'true'],
+        ['geminiModel', 'gemini-3.5-flash']
+      ];
+      for (const [key, value] of captureSettings) {
+        await db.runAsync('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', [key, value]);
+      }
+
+      await db.runAsync('INSERT INTO schema_version (version) VALUES (7)');
+      currentVersion = 7;
+    });
+  }
+
+  if (currentVersion < 8) {
+    await db.withTransactionAsync(async () => {
+      await db.runAsync(`
+        CREATE TABLE IF NOT EXISTS accounts (
+          id TEXT PRIMARY KEY,
+          type TEXT NOT NULL,
+          name TEXT NOT NULL,
+          bank_name TEXT,
+          last_four TEXT,
+          balance REAL,
+          balance_as_of TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+      await db.runAsync(
+        "INSERT OR IGNORE INTO accounts (id, type, name, created_at, updated_at) VALUES ('cash', 'cash', 'Cash', ?, ?)",
+        [new Date().toISOString(), new Date().toISOString()]
+      );
+
+      await db.runAsync(`
+        CREATE TABLE IF NOT EXISTS account_entries (
+          id TEXT PRIMARY KEY,
+          account_id TEXT NOT NULL REFERENCES accounts(id),
+          kind TEXT NOT NULL,
+          amount REAL NOT NULL,
+          particular TEXT NOT NULL,
+          category_id TEXT,
+          entry_date TEXT NOT NULL,
+          notes TEXT,
+          expense_nature TEXT DEFAULT 'acche',
+          source TEXT DEFAULT 'manual',
+          capture_id TEXT,
+          is_deleted INTEGER DEFAULT 0,
+          deleted_at TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+      await db.runAsync('CREATE INDEX IF NOT EXISTS idx_account_entries_account ON account_entries(account_id)');
+      await db.runAsync('CREATE INDEX IF NOT EXISTS idx_account_entries_date ON account_entries(entry_date)');
+
+      const capInfo = await db.getAllAsync<{ name: string }>('PRAGMA table_info(captures)');
+      const capCols = capInfo.map((c) => c.name);
+      if (!capCols.includes('kind')) {
+        await db.runAsync('ALTER TABLE captures ADD COLUMN kind TEXT');
+      }
+      if (!capCols.includes('matched_account_id')) {
+        await db.runAsync('ALTER TABLE captures ADD COLUMN matched_account_id TEXT');
+      }
+      if (!capCols.includes('available_balance')) {
+        await db.runAsync('ALTER TABLE captures ADD COLUMN available_balance REAL');
+      }
+      if (!capCols.includes('account_entry_id')) {
+        await db.runAsync('ALTER TABLE captures ADD COLUMN account_entry_id TEXT');
+      }
+      await db.runAsync(
+        "UPDATE captures SET kind = CASE direction WHEN 'credit' THEN 'card_credit' ELSE 'card_spend' END WHERE kind IS NULL"
+      );
+
+      await db.runAsync(`
+        CREATE TABLE IF NOT EXISTS activity_log (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          at INTEGER NOT NULL,
+          event TEXT NOT NULL,
+          title TEXT NOT NULL,
+          amount REAL,
+          ref_type TEXT,
+          ref_id TEXT,
+          capture_id TEXT,
+          data TEXT
+        )
+      `);
+      await db.runAsync('CREATE INDEX IF NOT EXISTS idx_activity_log_at ON activity_log(at)');
+
+      await db.runAsync(
+        'INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)',
+        ['captureLastSmsScanAt', String(Date.now())]
+      );
+
+      await db.runAsync('INSERT INTO schema_version (version) VALUES (8)');
+      currentVersion = 8;
+    });
+  }
 };
 

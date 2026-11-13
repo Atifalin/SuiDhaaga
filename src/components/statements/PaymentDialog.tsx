@@ -416,7 +416,7 @@ const getStyles = (theme: AppTheme) =>
       justifyContent: 'flex-end',
     },
     dialogCard: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glassStrong,
       borderTopLeftRadius: theme.radii['2xl'],
       borderTopRightRadius: theme.radii['2xl'],
       maxHeight: '90%',
@@ -509,7 +509,7 @@ const getStyles = (theme: AppTheme) =>
       marginTop: theme.spacing.sm,
       paddingVertical: theme.spacing.xs,
       paddingHorizontal: theme.spacing.sm,
-      backgroundColor: theme.isDark ? 'rgba(251, 191, 36, 0.15)' : '#FEF3C7',
+      backgroundColor: theme.isDark ? 'rgba(251, 191, 36, 0.15)' : theme.colors.warningSoft,
       borderRadius: theme.radii.sm,
     },
     partialText: {
@@ -665,7 +665,7 @@ const getStyles = (theme: AppTheme) =>
       flex: 2,
       paddingVertical: theme.spacing.lg,
       borderRadius: theme.radii.xl,
-      backgroundColor: theme.colors.primary,
+      backgroundColor: theme.colors.ink,
       alignItems: 'center',
       justifyContent: 'center',
       ...theme.shadows.sm,
@@ -676,6 +676,6 @@ const getStyles = (theme: AppTheme) =>
     saveBtnText: {
       fontSize: theme.typography.sizes.md,
       fontWeight: theme.typography.weights.semibold as '600',
-      color: '#FFFFFF',
+      color: theme.colors.onInk,
     },
   });

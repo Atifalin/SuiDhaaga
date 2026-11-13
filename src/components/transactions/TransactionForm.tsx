@@ -206,7 +206,7 @@ export function TransactionForm({ initialValues, onSubmit, isSubmitting, submitL
                 }}
                 activeOpacity={0.8}
               >
-                <Text style={styles.natureDot}>🟢</Text>
+                <View style={[styles.natureDot, { backgroundColor: theme.colors.secondary }]} />
                 <View style={{ flex: 1 }}>
                   <Text
                     style={[
@@ -231,7 +231,7 @@ export function TransactionForm({ initialValues, onSubmit, isSubmitting, submitL
                 }}
                 activeOpacity={0.8}
               >
-                <Text style={styles.natureDot}>🔴</Text>
+                <View style={[styles.natureDot, { backgroundColor: theme.colors.danger }]} />
                 <View style={{ flex: 1 }}>
                   <Text
                     style={[
@@ -378,7 +378,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.lg,
     padding: theme.spacing.md,
     borderWidth: 1.5,
@@ -386,15 +386,18 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     gap: 8,
   },
   natureBtnAccheActive: {
-    backgroundColor: theme.isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5',
-    borderColor: '#10B981',
+    backgroundColor: theme.colors.positiveSoft,
+    borderColor: theme.colors.secondary,
   },
   natureBtnFaltuActive: {
-    backgroundColor: theme.isDark ? 'rgba(239, 68, 68, 0.15)' : '#FEF2F2',
-    borderColor: '#EF4444',
+    backgroundColor: theme.colors.dangerSoft,
+    borderColor: theme.colors.danger,
   },
   natureDot: {
-    fontSize: 18,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    marginRight: theme.spacing.sm,
   },
   natureTitle: {
     fontSize: theme.typography.sizes.sm,
@@ -422,8 +425,10 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   },
   amountInputPlain: {
     flex: 1,
-    fontSize: theme.typography.sizes.xl,
-    fontWeight: theme.typography.weights.semibold as '600',
+    fontSize: theme.typography.sizes['2xl'],
+    fontFamily: theme.fonts.semibold,
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -0.5,
     color: theme.colors.text,
   },
   inputGroup: {
@@ -434,11 +439,11 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     fontWeight: theme.typography.weights.medium as '500',
     color: theme.colors.textSecondary,
     marginBottom: theme.spacing.sm,
-    textTransform: 'uppercase',
+    fontFamily: theme.fonts.medium,
     letterSpacing: 0.5,
   },
   input: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.lg,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.lg,
@@ -457,7 +462,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     paddingHorizontal: theme.spacing['2xl'],
   },
   chip: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
     borderRadius: theme.radii.full,
@@ -475,7 +480,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     color: theme.colors.textSecondary,
   },
   chipTextActive: {
-    color: '#FFFFFF',
+    color: theme.colors.onInk,
   },
   noCardsText: {
     color: theme.colors.danger,
@@ -488,7 +493,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   },
   receiptButton: {
     flex: 1,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderWidth: 1,
     borderColor: theme.colors.border,
     borderStyle: 'dashed',
@@ -530,12 +535,12 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     justifyContent: 'center',
   },
   removeReceiptIcon: {
-    color: '#FFFFFF',
+    color: theme.colors.onInk,
     fontSize: 16,
     fontWeight: 'bold',
   },
   footer: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     paddingHorizontal: theme.spacing['2xl'],
     paddingTop: theme.spacing.lg,
     paddingBottom: Math.max(insets.bottom, theme.spacing.lg),
@@ -543,7 +548,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     borderTopColor: theme.colors.border,
   },
   saveButton: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.ink,
     borderRadius: theme.radii.xl,
     paddingVertical: theme.spacing.lg,
     alignItems: 'center',
@@ -552,7 +557,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     opacity: 0.7,
   },
   saveButtonText: {
-    color: '#FFFFFF',
+    color: theme.colors.onInk,
     fontSize: theme.typography.sizes.md,
     fontWeight: theme.typography.weights.semibold as '600',
   },

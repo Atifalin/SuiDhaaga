@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import Constants from 'expo-constants';
 
 export default function AboutScreen() {
   const theme = useAppTheme();
@@ -31,7 +32,7 @@ export default function AboutScreen() {
       >
         <Animated.View entering={FadeInDown.delay(100)} style={styles.logoContainer}>
           <Text style={styles.logoText}>🪡 SuiDhaaga</Text>
-          <Text style={styles.version}>Version 1.0.0</Text>
+          <Text style={styles.version}>Version {Constants.expoConfig?.version || '1.2.0'}</Text>
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(200)} style={styles.section}>
@@ -51,6 +52,13 @@ export default function AboutScreen() {
             <Text style={styles.linkText}>Terms of Service</Text>
             <Text style={styles.chevron}>›</Text>
           </TouchableOpacity>
+        </Animated.View>
+
+        <Animated.View entering={FadeInDown.delay(350)} style={styles.section}>
+          <Text style={styles.sectionTitle}>Credits</Text>
+          <Text style={styles.creditLine}>Made by Atif Ali</Text>
+          <Text style={styles.creditSub}>Ezypath Solutions</Text>
+          <Text style={[styles.creditLine, { marginTop: theme.spacing.md }]}>Assisted by Devin, the AI software engineer by Cognition</Text>
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(400)} style={styles.footer}>
@@ -121,6 +129,16 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
     fontSize: theme.typography.sizes.md,
     color: theme.colors.text,
     lineHeight: 24,
+  },
+  creditLine: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: theme.colors.text,
+  },
+  creditSub: {
+    fontSize: 13,
+    color: theme.colors.textSecondary,
+    marginTop: 2,
   },
   linkRow: {
     flexDirection: 'row',

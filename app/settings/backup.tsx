@@ -15,6 +15,8 @@ import { useSettingsStore } from '@/src/store/settings';
 import { useStatementsStore } from '@/src/store/statements';
 import { getDatabase, initializeDatabase, closeDatabase, reopenDatabase } from '@/src/database/database';
 import { runMigrations } from '@/src/database/migrations';
+import { logActivity } from '@/src/services/activityLog';
+import { useAccountsStore } from '@/src/store/accounts';
 
 export default function BackupScreen() {
   const theme = useAppTheme();
@@ -57,6 +59,7 @@ export default function BackupScreen() {
       const backupPath = `${sqliteDir}${backupName}`;
       
       const isAvailable = await Sharing.isAvailableAsync();
+      void logActivity({ event: 'backup_created', title: 'Created a database backup', refType: 'backup', data: { path: backupPath } });
       if (isAvailable) {
         await Sharing.shareAsync(backupPath, {
           mimeType: 'application/octet-stream',
@@ -150,6 +153,8 @@ export default function BackupScreen() {
                 await loadCards();
                 await loadTransactions();
                 await loadStatements();
+                await useAccountsStore.getState().loadAll();
+                void logActivity({ event: 'backup_restored', title: 'Restored data from a backup file', refType: 'backup' });
                 
                 Alert.alert('Success', 'Data restored successfully!', [
                   { text: 'OK', onPress: () => router.replace('/(tabs)/settings') }
@@ -258,7 +263,7 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
     padding: theme.spacing['2xl'],
   },
   card: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.xl,
     padding: theme.spacing.xl,
     marginBottom: theme.spacing.xl,

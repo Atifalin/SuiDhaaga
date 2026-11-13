@@ -1,13 +1,15 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { SheetCreditCard } from '@/src/types/sheet';
-import { EXCEL_COLORS, GRID_DIMENSIONS } from '@/src/constants/excelTheme';
+import { EXCEL_COLORS, EXCEL_COLORS_DARK, useExcelColors, GRID_DIMENSIONS } from '@/src/constants/excelTheme';
 
 interface ExcelHeadersProps {
   cards: SheetCreditCard[];
 }
 
 export const ExcelHeaders: React.FC<ExcelHeadersProps> = ({ cards }) => {
+  const C = useExcelColors();
+  const styles = getStyles(C);
   const colWidth = GRID_DIMENSIONS.cardColWidth;
 
   // Group cards by bank to compute bank spans
@@ -155,8 +157,8 @@ export const ExcelHeaders: React.FC<ExcelHeadersProps> = ({ cards }) => {
                 {
                   width: colWidth,
                   backgroundColor: isPrimary
-                    ? EXCEL_COLORS.primaryGreenBg
-                    : EXCEL_COLORS.addonMintBg,
+                    ? C.primaryGreenBg
+                    : C.addonMintBg,
                 },
                 isBankBoundaryCard(idx) && styles.dividerRight,
               ]}
@@ -166,8 +168,8 @@ export const ExcelHeaders: React.FC<ExcelHeadersProps> = ({ cards }) => {
                   styles.typeText,
                   {
                     color: isPrimary
-                      ? EXCEL_COLORS.primaryGreenText
-                      : EXCEL_COLORS.addonMintText,
+                      ? C.primaryGreenText
+                      : C.addonMintText,
                   },
                 ]}
               >
@@ -197,21 +199,21 @@ export const ExcelHeaders: React.FC<ExcelHeadersProps> = ({ cards }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (C: typeof EXCEL_COLORS) => StyleSheet.create({
   container: {
     backgroundColor: '#FFFFFF',
   },
   row: {
     flexDirection: 'row',
     borderBottomWidth: 1,
-    borderBottomColor: EXCEL_COLORS.cellBorder,
+    borderBottomColor: C.cellBorder,
   },
   colLetterCell: {
-    backgroundColor: EXCEL_COLORS.columnHeaderBg,
+    backgroundColor: C.columnHeaderBg,
     justifyContent: 'center',
     alignItems: 'center',
     borderRightWidth: 1,
-    borderRightColor: EXCEL_COLORS.columnHeaderBorder,
+    borderRightColor: C.columnHeaderBorder,
   },
   colLetterText: {
     fontSize: 10,
@@ -220,27 +222,27 @@ const styles = StyleSheet.create({
   },
   dividerRight: {
     borderRightWidth: 2,
-    borderRightColor: EXCEL_COLORS.axisSbiDivider,
+    borderRightColor: C.axisSbiDivider,
   },
   bankCell: {
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
     borderRightWidth: 1,
-    borderRightColor: EXCEL_COLORS.cellBorder,
+    borderRightColor: C.cellBorder,
   },
   bankText: {
     fontSize: 14,
     fontWeight: '800',
-    color: EXCEL_COLORS.bankAxisHeader,
+    color: C.bankAxisHeader,
     letterSpacing: 1.5,
   },
   variantCell: {
-    backgroundColor: EXCEL_COLORS.variantHeaderBg,
+    backgroundColor: C.variantHeaderBg,
     justifyContent: 'center',
     alignItems: 'center',
     borderRightWidth: 1,
-    borderRightColor: EXCEL_COLORS.variantHeaderBorder,
+    borderRightColor: C.variantHeaderBorder,
     paddingHorizontal: 4,
   },
   variantText: {
@@ -253,7 +255,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRightWidth: 1,
-    borderRightColor: EXCEL_COLORS.cellBorder,
+    borderRightColor: C.cellBorder,
     paddingHorizontal: 3,
   },
   holderText: {
@@ -269,7 +271,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRightWidth: 1,
-    borderRightColor: EXCEL_COLORS.cellBorder,
+    borderRightColor: C.cellBorder,
   },
   typeText: {
     fontSize: 10,
@@ -281,7 +283,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRightWidth: 1,
-    borderRightColor: EXCEL_COLORS.cellBorder,
+    borderRightColor: C.cellBorder,
   },
   last4Text: {
     fontSize: 10,

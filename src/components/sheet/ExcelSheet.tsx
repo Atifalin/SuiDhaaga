@@ -11,7 +11,7 @@ import { SheetCycle, SheetCreditCard } from '@/src/types/sheet';
 import { ExcelLeftHeader } from './ExcelLeftHeader';
 import { ExcelHeaders } from './ExcelHeaders';
 import { ExcelCell } from './ExcelCell';
-import { EXCEL_COLORS, GRID_DIMENSIONS } from '@/src/constants/excelTheme';
+import { EXCEL_COLORS, EXCEL_COLORS_DARK, useExcelColors, GRID_DIMENSIONS } from '@/src/constants/excelTheme';
 
 interface ExcelSheetProps {
   activeCycle: SheetCycle;
@@ -28,6 +28,8 @@ export const ExcelSheet: React.FC<ExcelSheetProps> = ({
   currencySymbol = '₹',
   onCellPress,
 }) => {
+  const C = useExcelColors();
+  const styles = getStyles(C);
   // Horizontal Scroll Refs for header, body, and totals
   const headerHScrollRef = useRef<ScrollView>(null);
   const bodyHScrollRef = useRef<ScrollView>(null);
@@ -241,7 +243,7 @@ export const ExcelSheet: React.FC<ExcelSheetProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (C: typeof EXCEL_COLORS) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
@@ -250,7 +252,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: EXCEL_COLORS.cellBorderDarker,
+    borderBottomColor: C.cellBorderDarker,
   },
   headersHScroll: {
     flex: 1,
@@ -284,7 +286,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: '#FFFFFF',
     borderRightWidth: 1,
-    borderRightColor: EXCEL_COLORS.cellBorderDarker,
+    borderRightColor: C.cellBorderDarker,
   },
   totalsLabelCell: {
     justifyContent: 'center',

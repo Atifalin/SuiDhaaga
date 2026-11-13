@@ -11,6 +11,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
+import { ScreenHeader, Button } from '@/src/components/ui';
 
 import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
@@ -48,24 +49,9 @@ export default function ManageCardsScreen() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen 
-        options={{
-          title: 'Manage Cards',
-          headerStyle: { backgroundColor: theme.colors.background },
-          headerShadowVisible: false,
-          headerTintColor: theme.colors.text,
-          headerLeft: () => (
-            <TouchableOpacity onPress={() => router.back()} style={{ paddingRight: 16 }}>
-              <Text style={{ fontSize: 24, color: theme.colors.text }}>←</Text>
-            </TouchableOpacity>
-          ),
-          headerRight: () => (
-            <TouchableOpacity onPress={() => router.push('/cards/add')}>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: theme.colors.primary }}>+ Add</Text>
-            </TouchableOpacity>
-          ),
-        }} 
-      />
+      <ScreenHeader title="Cards" rightActions={
+        <Button label="+ Add" variant="secondary" size="md" onPress={() => router.push('/cards/add')} />
+      } />
 
       <ScrollView
         style={styles.scrollView}
@@ -119,7 +105,7 @@ export default function ManageCardsScreen() {
                   activeOpacity={0.8}
                 >
                   <LinearGradient
-                    colors={[primaryCard.appearance?.gradientStart || '#6366F1', primaryCard.appearance?.gradientEnd || '#4338CA']}
+                    colors={[primaryCard.appearance?.gradientStart || theme.colors.primary, primaryCard.appearance?.gradientEnd || '#4338CA']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={styles.miniThumbnail}
@@ -162,7 +148,7 @@ export default function ManageCardsScreen() {
                         activeOpacity={0.8}
                       >
                         <LinearGradient
-                          colors={[addon.appearance?.gradientStart || '#EC4899', addon.appearance?.gradientEnd || '#BE185D']}
+                          colors={[addon.appearance?.gradientStart || theme.colors.textSecondary, addon.appearance?.gradientEnd || '#BE185D']}
                           start={{ x: 0, y: 0 }}
                           end={{ x: 1, y: 1 }}
                           style={[styles.miniThumbnail, styles.miniThumbnailAddon]}
@@ -220,7 +206,7 @@ export default function ManageCardsScreen() {
 const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: 'transparent',
   },
   scrollView: {
     flex: 1,
@@ -233,7 +219,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.xl,
     paddingVertical: theme.spacing.md,
     marginBottom: theme.spacing.xl,
@@ -298,7 +284,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   },
   cardGroup: {
     marginBottom: theme.spacing.lg,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.xl,
     overflow: 'hidden',
     borderWidth: 1,
@@ -309,12 +295,12 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: theme.spacing.lg,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
   },
   addonListItem: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: theme.colors.border,
-    backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.02)' : '#F9FAFB',
+    backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.02)' : theme.colors.glass,
     paddingLeft: theme.spacing['3xl'],
   },
   miniThumbnail: {
@@ -353,7 +339,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     flexShrink: 1,
   },
   primaryBadge: {
-    backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
+    backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
     borderRadius: 4,
     paddingHorizontal: 5,
     paddingVertical: 1,
@@ -365,13 +351,13 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     textTransform: 'uppercase',
   },
   addonBadge: {
-    backgroundColor: theme.isDark ? 'rgba(236, 72, 153, 0.2)' : '#FDF2F8',
+    backgroundColor: theme.isDark ? theme.colors.accentSoft : '#FDF2F8',
     borderRadius: 4,
     paddingHorizontal: 5,
     paddingVertical: 1,
   },
   addonBadgeText: {
-    color: '#EC4899',
+    color: theme.colors.textSecondary,
     fontSize: 9,
     fontWeight: '700',
     textTransform: 'uppercase',
@@ -400,14 +386,14 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     fontWeight: '300',
   },
   addonsContainer: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
   },
   footer: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     paddingHorizontal: theme.spacing['2xl'],
     paddingTop: theme.spacing.md,
     paddingBottom: Math.max(insets.bottom, theme.spacing.lg),

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SheetCycle, SheetCreditCard } from '@/src/types/sheet';
-import { EXCEL_COLORS } from '@/src/constants/excelTheme';
+import { EXCEL_COLORS, useExcelColors } from '@/src/constants/excelTheme';
 import { computeSheetAnalytics, formatRupee } from '@/src/utils/sheetFormatters';
 
 interface SheetAnalyticsViewProps {
@@ -15,6 +15,8 @@ export const SheetAnalyticsView: React.FC<SheetAnalyticsViewProps> = ({
   cards,
   currencySymbol = '₹',
 }) => {
+  const C = useExcelColors();
+  const styles = getStyles(C);
   const analytics = useMemo(() => {
     return computeSheetAnalytics(activeCycle, cards);
   }, [activeCycle, cards]);
@@ -127,7 +129,7 @@ export const SheetAnalyticsView: React.FC<SheetAnalyticsViewProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (C: typeof EXCEL_COLORS) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8FAFC',
@@ -197,7 +199,7 @@ const styles = StyleSheet.create({
   highlightSub: {
     fontSize: 12,
     fontWeight: '700',
-    color: EXCEL_COLORS.primary,
+    color: C.primary,
     marginTop: 2,
   },
   sectionCard: {

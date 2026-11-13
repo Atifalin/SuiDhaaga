@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Image, Dim
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
+import { ScreenHeader, AmountText, Badge } from '@/src/components/ui';
 
 import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
@@ -82,19 +83,18 @@ export default function TransactionDetailScreen() {
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Transaction Details" />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         <Animated.View entering={FadeInDown.delay(100).duration(500)} style={styles.header}>
-          <View style={[styles.iconContainer, { backgroundColor: (category?.color || theme.colors.primary) + '15' }]}>
+          <View style={styles.iconContainer}>
             <Text style={styles.icon}>{category?.icon || '📦'}</Text>
           </View>
           <Text style={styles.particular}>{transaction.particular}</Text>
-          <Text style={styles.amount}>
-            {settings.currency}{transaction.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </Text>
+          <AmountText amount={transaction.amount} size="xl" />
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(200).duration(500)} style={styles.detailsContainer}>
@@ -110,9 +110,12 @@ export default function TransactionDetailScreen() {
                     : styles.natureChipAcche,
                 ]}
               >
-                <Text style={styles.natureChipDot}>
-                  {transaction.expenseNature === 'faltu' ? '🔴' : '🟢'}
-                </Text>
+                <View
+                  style={[
+                    styles.natureChipDot,
+                    { backgroundColor: transaction.expenseNature === 'faltu' ? theme.colors.danger : theme.colors.secondary },
+                  ]}
+                />
                 <Text
                   style={[
                     styles.natureChipText,
@@ -196,7 +199,7 @@ export default function TransactionDetailScreen() {
 const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: 'transparent',
   },
   centerContainer: {
     flex: 1,
@@ -229,7 +232,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   header: {
     alignItems: 'center',
     paddingVertical: theme.spacing['3xl'],
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
     ...theme.shadows.sm,
@@ -237,17 +240,20 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   iconContainer: {
     width: 80,
     height: 80,
-    borderRadius: 40,
+    borderRadius: theme.radii.xl,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: theme.spacing.lg,
+    backgroundColor: theme.colors.glassStrong,
+    borderWidth: 1,
+    borderColor: theme.colors.glassBorder,
   },
   icon: {
     fontSize: 40,
   },
   particular: {
     fontSize: theme.typography.sizes.xl,
-    fontWeight: theme.typography.weights.medium as '500',
+    fontFamily: theme.fonts.medium,
     color: theme.colors.textSecondary,
     marginBottom: theme.spacing.xs,
   },
@@ -274,8 +280,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   detailLabel: {
     fontSize: theme.typography.sizes.sm,
     color: theme.colors.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    fontFamily: theme.fonts.medium,
   },
   detailValueContainer: {
     flex: 1,
@@ -298,25 +303,27 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     gap: 4,
   },
   natureChipAcche: {
-    backgroundColor: theme.isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5',
-    borderColor: '#10B981',
+    backgroundColor: theme.isDark ? theme.colors.positiveSoft : theme.colors.positiveSoft,
+    borderColor: theme.colors.secondary,
   },
   natureChipFaltu: {
-    backgroundColor: theme.isDark ? 'rgba(239, 68, 68, 0.15)' : '#FEF2F2',
-    borderColor: '#EF4444',
+    backgroundColor: theme.colors.dangerSoft,
+    borderColor: theme.colors.danger,
   },
   natureChipDot: {
-    fontSize: 10,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   natureChipText: {
     fontSize: 11,
     fontWeight: '700',
   },
   natureChipTextAcche: {
-    color: '#10B981',
+    color: theme.colors.secondary,
   },
   natureChipTextFaltu: {
-    color: '#EF4444',
+    color: theme.colors.danger,
   },
   categoryBadge: {
     flexDirection: 'row',
@@ -346,7 +353,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     letterSpacing: 0.5,
   },
   notesBox: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     padding: theme.spacing.lg,
     borderRadius: theme.radii.xl,
     ...theme.shadows.sm,
@@ -390,7 +397,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     padding: theme.spacing.lg,
     borderRadius: theme.radii.xl,
     marginBottom: theme.spacing.md,

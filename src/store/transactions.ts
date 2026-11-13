@@ -13,6 +13,9 @@ import {
   permanentlyDeleteTransaction as hardDeleteTxQuery,
 } from '@/src/database/queries/transactions';
 import { getAllCategories } from '@/src/database/queries/categories';
+import { getAccountSpendingSummary, getAccountSpendingTotal } from '@/src/database/queries/accounts';
+import { logActivity } from '@/src/services/activityLog';
+import { getTransactionById } from '@/src/database/queries/transactions';
 
 interface TransactionsState {
   transactions: Transaction[];
@@ -23,7 +26,7 @@ interface TransactionsState {
   
   loadTransactions: () => Promise<void>;
   loadDeletedTransactions: () => Promise<void>;
-  loadSummary: (cardId?: string, startDate?: string, endDate?: string) => Promise<void>;
+  loadSummary: (cardId?: string, startDate?: string, endDate?: string, scope?: 'cards' | 'accounts' | 'all') => Promise<void>;
   addTransaction: (transaction: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Transaction>;
   updateTransaction: (id: string, updates: Partial<Transaction>) => Promise<void>;
   removeTransaction: (id: string) => Promise<void>;
@@ -80,7 +83,7 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
     }
   },
 
-  loadSummary: async (cardId, startDate, endDate) => {
+  loadSummary: async (cardId, startDate, endDate, scope = 'cards') => {
     set({ isLoading: true });
     try {
       const db = await getDatabase();
@@ -89,7 +92,29 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
       const effectiveStart = startDate ?? currentFilters.dateRange.startDate;
       const effectiveEnd = endDate ?? currentFilters.dateRange.endDate;
       
-      const rawSummary = await getSpendingSummaryQuery(db, cardId, effectiveStart, effectiveEnd);
+      let rawSummary = await getSpendingSummaryQuery(db, cardId, effectiveStart, effectiveEnd);
+      if (scope !== 'cards') {
+        const acc = await getAccountSpendingSummary(db, effectiveStart, effectiveEnd);
+        if (scope === 'accounts') {
+          rawSummary = { ...acc, cardBreakdown: [] };
+        } else {
+          // merge cards + accounts
+          const catMap = new Map<string, number>();
+          rawSummary.categoryBreakdown.forEach((c) => catMap.set(c.categoryId, (catMap.get(c.categoryId) || 0) + c.total));
+          acc.categoryBreakdown.forEach((c) => catMap.set(c.categoryId, (catMap.get(c.categoryId) || 0) + c.total));
+          const dayMap = new Map<string, number>();
+          rawSummary.dailySpending.forEach((d) => dayMap.set(d.date, (dayMap.get(d.date) || 0) + d.amount));
+          acc.dailySpending.forEach((d) => dayMap.set(d.date, (dayMap.get(d.date) || 0) + d.amount));
+          rawSummary = {
+            totalSpent: rawSummary.totalSpent + acc.totalSpent,
+            categoryBreakdown: [...catMap.entries()].map(([categoryId, total]) => ({ categoryId, total })),
+            cardBreakdown: rawSummary.cardBreakdown,
+            dailySpending: [...dayMap.entries()].map(([date, amount]) => ({ date, amount })).sort((a, b) => a.date.localeCompare(b.date)),
+            accheTotal: rawSummary.accheTotal + acc.accheTotal,
+            faltuTotal: rawSummary.faltuTotal + acc.faltuTotal,
+          };
+        }
+      }
       
       // Calculate previous period (same duration, shifted back)
       let previousPeriodTotal = 0;
@@ -101,6 +126,10 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
           const prevStart = new Date(startMs - durationMs).toISOString().split('T')[0];
           const prevEnd = new Date(startMs - 1).toISOString().split('T')[0];
           previousPeriodTotal = await getPreviousPeriodTotal(db, cardId, prevStart, prevEnd);
+          if (scope !== 'cards') {
+            const accPrev = await getAccountSpendingTotal(db, prevStart, prevEnd);
+            previousPeriodTotal = scope === 'accounts' ? accPrev : previousPeriodTotal + accPrev;
+          }
         }
       } catch (e) {
         console.warn('Could not compute previous period total:', e);
@@ -151,6 +180,15 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
     try {
       const db = await getDatabase();
       const newTx = await insertTransaction(db, transaction);
+      void logActivity({
+        event: 'transaction_added',
+        title: `Added ₹${transaction.amount} · ${transaction.particular}${transaction.source && transaction.source !== 'manual' ? ` (from ${transaction.source})` : ' by hand'}`,
+        amount: transaction.amount,
+        refType: 'transaction',
+        refId: newTx.id,
+        captureId: transaction.captureId,
+        data: { source: transaction.source || 'manual' },
+      });
       await get().loadTransactions();
       return newTx;
     } catch (error) {
@@ -164,7 +202,17 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
     set({ isLoading: true });
     try {
       const db = await getDatabase();
+      const before = await getTransactionById(db, id);
       await updateTxQuery(db, id, updates);
+      const after = await getTransactionById(db, id);
+      void logActivity({
+        event: 'transaction_edited',
+        title: `Edited ₹${after?.amount ?? ''} · ${after?.particular ?? 'transaction'}`,
+        amount: after?.amount,
+        refType: 'transaction',
+        refId: id,
+        data: { before: before ? { amount: before.amount, particular: before.particular, date: before.transactionDate } : null, after: after ? { amount: after.amount, particular: after.particular, date: after.transactionDate } : null },
+      });
       await get().loadTransactions();
     } catch (error) {
       console.error('Failed to update transaction:', error);
@@ -177,7 +225,15 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
     set({ isLoading: true });
     try {
       const db = await getDatabase();
+      const tx = await getTransactionById(db, id);
       await deleteTxQuery(db, id);
+      void logActivity({
+        event: 'transaction_deleted',
+        title: `Deleted ₹${tx?.amount ?? ''} · ${tx?.particular ?? 'transaction'}`,
+        amount: tx?.amount,
+        refType: 'transaction',
+        refId: id,
+      });
       await get().loadTransactions();
       await get().loadDeletedTransactions();
     } catch (error) {
@@ -191,7 +247,15 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
     set({ isLoading: true });
     try {
       const db = await getDatabase();
+      const tx = await getTransactionById(db, id);
       await restoreTxQuery(db, id);
+      void logActivity({
+        event: 'transaction_restored',
+        title: `Restored ₹${tx?.amount ?? ''} · ${tx?.particular ?? 'transaction'}`,
+        amount: tx?.amount,
+        refType: 'transaction',
+        refId: id,
+      });
       await get().loadTransactions();
       await get().loadDeletedTransactions();
     } catch (error) {
@@ -205,7 +269,15 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
     set({ isLoading: true });
     try {
       const db = await getDatabase();
+      const tx = await getTransactionById(db, id);
       await hardDeleteTxQuery(db, id);
+      void logActivity({
+        event: 'transaction_purged',
+        title: `Permanently deleted ₹${tx?.amount ?? ''} · ${tx?.particular ?? 'transaction'}`,
+        amount: tx?.amount,
+        refType: 'transaction',
+        refId: id,
+      });
       await get().loadDeletedTransactions();
     } catch (error) {
       console.error('Failed to permanently delete transaction:', error);

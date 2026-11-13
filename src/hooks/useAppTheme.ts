@@ -1,12 +1,7 @@
-import { useColorScheme } from 'react-native';
-import { useSettingsStore } from '@/src/store/settings';
-import { lightTheme, darkTheme, AppTheme } from '@/src/constants/theme';
+import { lightTheme, AppTheme } from '@/src/constants/theme';
 
+// Dark mode is hidden for now — always render the light theme.
+// darkTheme tokens remain in theme.ts for when it is re-enabled.
 export function useAppTheme(): AppTheme {
-  const systemColorScheme = useColorScheme();
-  const { settings } = useSettingsStore();
-
-  const activeThemeMode = settings.theme === 'system' ? systemColorScheme : settings.theme;
-  
-  return activeThemeMode === 'dark' ? darkTheme : lightTheme;
+  return lightTheme;
 }

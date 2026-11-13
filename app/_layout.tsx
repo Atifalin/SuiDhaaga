@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useRouter, useSegments, ThemeProvider, DarkTheme as NavDarkTheme, DefaultTheme as NavLightTheme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -11,6 +11,10 @@ import { useSettingsStore } from '@/src/store/settings';
 import { useCardsStore } from '@/src/store/cards';
 import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
+import { useCaptureSync } from '@/src/services/capture/useCaptureSync';
+import { usePendingRouteStore } from '@/src/store/captures';
+import * as SuiCapture from '@/modules/sui-capture';
+import { Backdrop } from '@/src/components/ui';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -29,6 +33,10 @@ export default function RootLayout() {
   const styles = getStyles(theme);
   const [fontsLoaded, fontError] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+    Inter_400Regular: require('@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf'),
+    Inter_500Medium: require('@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf'),
+    Inter_600SemiBold: require('@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf'),
+    Inter_700Bold: require('@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf'),
   });
   const [dbReady, setDbReady] = useState(false);
   const [dbError, setDbError] = useState<Error | null>(null);
@@ -82,6 +90,55 @@ function RootLayoutNav() {
   const { isAuthenticated, settings, loadSettings } = useSettingsStore();
   const { loadCards } = useCardsStore();
   const [isReady, setIsReady] = useState(false);
+  const { pendingShare, pendingLaunchAction, setPendingShare, setPendingLaunchAction } = usePendingRouteStore();
+
+  const unlocked = isAuthenticated || !settings.biometricEnabled;
+  useCaptureSync(unlocked);
+
+  const navBase = theme.isDark ? NavDarkTheme : NavLightTheme;
+  const navTheme = {
+    ...navBase,
+    colors: {
+      ...navBase.colors,
+      primary: theme.colors.primary,
+      background: 'transparent',
+      card: 'transparent',
+      text: theme.colors.text,
+      border: theme.colors.border,
+      notification: theme.colors.primary,
+    },
+  };
+
+  // Capture intents that arrive while the app is locked or starting: hold them
+  // in the pending-route store and route them once authenticated.
+  useEffect(() => {
+    try {
+      const share = SuiCapture.getInitialShare();
+      if (share) setPendingShare(share);
+      const action = SuiCapture.getLaunchAction();
+      if (action === 'open_captures') setPendingLaunchAction('open_captures');
+    } catch {
+      // module unavailable
+    }
+    const sub = SuiCapture.addShareListener((share) => {
+      setPendingShare(share);
+    });
+    return () => sub?.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!isReady || !unlocked || !settings.hasCompletedOnboarding) return;
+    // Wait until we've landed in the main app — otherwise router.replace('/(tabs)')
+    // from the auth effect can clobber this push.
+    if (segments[0] === '(auth)' || segments[0] === 'onboarding') return;
+    if (pendingShare) {
+      setPendingShare(null);
+      router.push({ pathname: '/captures/scan', params: { uri: pendingShare.uri } });
+    } else if (pendingLaunchAction === 'open_captures') {
+      setPendingLaunchAction(null);
+      router.push('/captures');
+    }
+  }, [isReady, unlocked, settings.hasCompletedOnboarding, pendingShare, pendingLaunchAction, segments]);
 
   // Load settings and cards on mount
   useEffect(() => {
@@ -126,53 +183,58 @@ function RootLayoutNav() {
   }
 
   return (
-    <>
-      <StatusBar style="dark" />
+    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+      <Backdrop />
+      <ThemeProvider value={navTheme}>
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: theme.colors.background },
+          contentStyle: { backgroundColor: 'transparent' },
         }}
       >
-        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="(auth)"
+          options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="onboarding"
+          options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="(tabs)"
+          options={{
+            headerShown: false,
+          }}
+        />
         <Stack.Screen
           name="cards/index"
           options={{
-            headerShown: true,
-            title: 'Manage Cards',
-            headerStyle: { backgroundColor: theme.colors.surface },
-            headerTintColor: theme.colors.text,
+            headerShown: false,
           }}
         />
         <Stack.Screen
           name="cards/add"
           options={{
-            headerShown: true,
-            title: 'Add Card',
+            headerShown: false,
             presentation: 'modal',
-            headerStyle: { backgroundColor: theme.colors.surface },
-            headerTintColor: theme.colors.text,
           }}
         />
         <Stack.Screen
           name="cards/[id]"
           options={{
-            headerShown: true,
-            title: 'Card Details',
-            headerStyle: { backgroundColor: theme.colors.surface },
-            headerTintColor: theme.colors.text,
+            headerShown: false,
           }}
         />
         <Stack.Screen
           name="cards/edit/[id]"
           options={{
-            headerShown: true,
-            title: 'Edit Card',
+            headerShown: false,
             presentation: 'modal',
-            headerStyle: { backgroundColor: theme.colors.surface },
-            headerTintColor: theme.colors.text,
           }}
         />
         <Stack.Screen
@@ -190,49 +252,52 @@ function RootLayoutNav() {
         <Stack.Screen
           name="transactions/add"
           options={{
-            headerShown: true,
-            title: 'Add Expense',
+            headerShown: false,
             presentation: 'modal',
-            headerStyle: { backgroundColor: theme.colors.surface },
-            headerTintColor: theme.colors.text,
           }}
         />
         <Stack.Screen
           name="transactions/[id]"
           options={{
-            headerShown: true,
-            title: 'Transaction Details',
-            headerStyle: { backgroundColor: theme.colors.surface },
-            headerTintColor: theme.colors.text,
+            headerShown: false,
           }}
         />
         <Stack.Screen
           name="transactions/edit/[id]"
           options={{
-            headerShown: true,
-            title: 'Edit Transaction',
+            headerShown: false,
             presentation: 'modal',
-            headerStyle: { backgroundColor: theme.colors.surface },
-            headerTintColor: theme.colors.text,
           }}
         />
         <Stack.Screen
           name="transactions/history"
           options={{
-            headerShown: true,
-            title: 'Transaction History',
-            headerStyle: { backgroundColor: theme.colors.surface },
-            headerTintColor: theme.colors.text,
+            headerShown: false,
           }}
         />
         <Stack.Screen
           name="categories/index"
           options={{
-            headerShown: true,
-            title: 'Manage Categories',
+            headerShown: false,
             presentation: 'modal',
-            headerStyle: { backgroundColor: theme.colors.surface },
-            headerTintColor: theme.colors.text,
+          }}
+        />
+        <Stack.Screen
+          name="captures/index"
+          options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="captures/scan"
+          options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="settings/capture"
+          options={{
+            headerShown: false,
           }}
         />
         <Stack.Screen
@@ -247,8 +312,33 @@ function RootLayoutNav() {
             headerShown: false,
           }}
         />
+        <Stack.Screen
+          name="cash/index"
+          options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="cash/add"
+          options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="cash/account"
+          options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="settings/activity"
+          options={{
+            headerShown: false,
+          }}
+        />
       </Stack>
-    </>
+      </ThemeProvider>
+    </View>
   );
 }
 

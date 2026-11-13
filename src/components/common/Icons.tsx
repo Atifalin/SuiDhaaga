@@ -8,7 +8,7 @@ export interface IconProps {
   focused?: boolean;
 }
 
-export function IconDashboard({ size = 22, color = "#6366F1", strokeWidth = 2, focused }: IconProps) {
+export function IconDashboard({ size = 22, color = "#6B655C", strokeWidth = 2, focused }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Rect
@@ -81,7 +81,7 @@ export function IconSheet({ size = 22, color = "#107C41", strokeWidth = 2, focus
   );
 }
 
-export function IconHome({ size = 22, color = "#6366F1", strokeWidth = 2, focused }: IconProps) {
+export function IconHome({ size = 22, color = "#6B655C", strokeWidth = 2, focused }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -104,7 +104,7 @@ export function IconHome({ size = 22, color = "#6366F1", strokeWidth = 2, focuse
   );
 }
 
-export function IconSettings({ size = 22, color = "#6366F1", strokeWidth = 2, focused }: IconProps) {
+export function IconSettings({ size = 22, color = "#6B655C", strokeWidth = 2, focused }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Circle
@@ -127,7 +127,7 @@ export function IconSettings({ size = 22, color = "#6366F1", strokeWidth = 2, fo
   );
 }
 
-export function IconUser({ size = 20, color = "#6366F1", strokeWidth = 2 }: IconProps) {
+export function IconUser({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -150,7 +150,7 @@ export function IconUser({ size = 20, color = "#6366F1", strokeWidth = 2 }: Icon
   );
 }
 
-export function IconCreditCard({ size = 20, color = "#6366F1", strokeWidth = 2 }: IconProps) {
+export function IconCreditCard({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Rect
@@ -183,7 +183,7 @@ export function IconCreditCard({ size = 20, color = "#6366F1", strokeWidth = 2 }
   );
 }
 
-export function IconTrendingUp({ size = 20, color = "#10B981", strokeWidth = 2 }: IconProps) {
+export function IconTrendingUp({ size = 20, color = "#3E6B57", strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Polyline
@@ -204,7 +204,7 @@ export function IconTrendingUp({ size = 20, color = "#10B981", strokeWidth = 2 }
   );
 }
 
-export function IconReceipt({ size = 20, color = "#6366F1", strokeWidth = 2 }: IconProps) {
+export function IconReceipt({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -221,7 +221,7 @@ export function IconReceipt({ size = 20, color = "#6366F1", strokeWidth = 2 }: I
   );
 }
 
-export function IconCalendar({ size = 20, color = "#6366F1", strokeWidth = 2 }: IconProps) {
+export function IconCalendar({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Rect x="3" y="4" width="18" height="18" rx="3" stroke={color} strokeWidth={strokeWidth} />
@@ -232,7 +232,7 @@ export function IconCalendar({ size = 20, color = "#6366F1", strokeWidth = 2 }: 
   );
 }
 
-export function IconTag({ size = 20, color = "#6366F1", strokeWidth = 2 }: IconProps) {
+export function IconTag({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -247,7 +247,7 @@ export function IconTag({ size = 20, color = "#6366F1", strokeWidth = 2 }: IconP
   );
 }
 
-export function IconShield({ size = 20, color = "#6366F1", strokeWidth = 2 }: IconProps) {
+export function IconShield({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -261,7 +261,7 @@ export function IconShield({ size = 20, color = "#6366F1", strokeWidth = 2 }: Ic
   );
 }
 
-export function IconDatabase({ size = 20, color = "#6366F1", strokeWidth = 2 }: IconProps) {
+export function IconDatabase({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Circle cx="12" cy="5" r="3" stroke={color} strokeWidth={strokeWidth} />
@@ -280,7 +280,7 @@ export function IconDatabase({ size = 20, color = "#6366F1", strokeWidth = 2 }: 
   );
 }
 
-export function IconPalette({ size = 20, color = "#6366F1", strokeWidth = 2 }: IconProps) {
+export function IconPalette({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Circle cx="13.5" cy="6.5" r="1.5" fill={color} />
@@ -298,7 +298,7 @@ export function IconPalette({ size = 20, color = "#6366F1", strokeWidth = 2 }: I
   );
 }
 
-export function IconDollar({ size = 20, color = "#6366F1", strokeWidth = 2 }: IconProps) {
+export function IconDollar({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Line x1="12" y1="1" x2="12" y2="23" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
@@ -313,7 +313,7 @@ export function IconDollar({ size = 20, color = "#6366F1", strokeWidth = 2 }: Ic
   );
 }
 
-export function IconFileText({ size = 20, color = "#6366F1", strokeWidth = 2 }: IconProps) {
+export function IconFileText({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -330,12 +330,174 @@ export function IconFileText({ size = 20, color = "#6366F1", strokeWidth = 2 }: 
   );
 }
 
-export function IconInfo({ size = 20, color = "#6366F1", strokeWidth = 2 }: IconProps) {
+export function IconInfo({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Circle cx="12" cy="12" r="10" stroke={color} strokeWidth={strokeWidth} />
       <Line x1="12" y1="16" x2="12" y2="12" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
       <Line x1="12" y1="8" x2="12.01" y2="8" stroke={color} strokeWidth={strokeWidth + 1} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function IconPlus({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Line x1="12" y1="5" x2="12" y2="19" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Line x1="5" y1="12" x2="19" y2="12" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function IconScan({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M3 7V5a2 2 0 0 1 2-2h2" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Path d="M17 3h2a2 2 0 0 1 2 2v2" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Path d="M21 17v2a2 2 0 0 1-2 2h-2" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Path d="M7 21H5a2 2 0 0 1-2-2v-2" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Line x1="4" y1="12" x2="20" y2="12" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function IconInbox({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M22 12h-6l-2 3h-4l-2-3H2" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function IconBell({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M13.73 21a2 2 0 0 1-3.46 0" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function IconSearch({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx="11" cy="11" r="8" stroke={color} strokeWidth={strokeWidth} />
+      <Line x1="21" y1="21" x2="16.65" y2="16.65" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function IconFilter({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function IconChevronRight({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Polyline points="9 18 15 12 9 6" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function IconBack({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Polyline points="15 18 9 12 15 6" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function IconCheck({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Polyline points="20 6 9 17 4 12" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function IconX({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Line x1="18" y1="6" x2="6" y2="18" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Line x1="6" y1="6" x2="18" y2="18" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function IconMessage({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function IconImage({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect x="3" y="3" width="18" height="18" rx="3" stroke={color} strokeWidth={strokeWidth} />
+      <Circle cx="8.5" cy="8.5" r="1.5" stroke={color} strokeWidth={strokeWidth} />
+      <Path d="M21 15l-5-5L5 21" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function IconTrash({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Polyline points="3 6 5 6 21 6" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function IconEdit({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function IconLock({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect x="3" y="11" width="18" height="11" rx="3" stroke={color} strokeWidth={strokeWidth} />
+      <Path d="M7 11V7a5 5 0 0 1 10 0v4" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function IconClock({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx="12" cy="12" r="10" stroke={color} strokeWidth={strokeWidth} />
+      <Polyline points="12 6 12 12 16 14" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function IconDownload({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <Polyline points="7 10 12 15 17 10" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <Line x1="12" y1="15" x2="12" y2="3" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function IconUpload({ size = 20, color = "#6B655C", strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <Polyline points="17 8 12 3 7 8" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <Line x1="12" y1="3" x2="12" y2="15" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
     </Svg>
   );
 }

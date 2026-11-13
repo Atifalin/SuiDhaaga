@@ -28,37 +28,66 @@ const commonTheme = {
     '5xl': 48,
   },
   radii: {
-    sm: 8,
-    md: 12,
-    lg: 16,
-    xl: 20,
-    '2xl': 24,
+    sm: 10,
+    md: 14,
+    lg: 18,
+    xl: 22,
+    '2xl': 28,
     full: 9999,
   },
+  fonts: {
+    regular: 'Inter_400Regular',
+    medium: 'Inter_500Medium',
+    semibold: 'Inter_600SemiBold',
+    bold: 'Inter_700Bold',
+  },
 };
+
+export const CHART_COLORS = [
+  '#2F5D50', // pine
+  '#B7812C', // ochre
+  '#B5523B', // clay
+  '#5B6F86', // slate blue
+  '#7FA182', // sage
+  '#9A5B66', // rosewood
+  '#C2A878', // sand
+  '#57534C', // graphite
+];
 
 export const lightTheme = {
   ...commonTheme,
   isDark: false,
   colors: {
-    background: '#F5F3EF',
-    surface: '#FAF9F6',
-    primary: '#4F46E5',
-    primaryDark: '#3730A3',
-    secondary: '#059669',
-    danger: '#DC2626',
-    warning: '#F59E0B',
-    text: 'rgba(0, 0, 0, 0.87)',
-    textSecondary: 'rgba(0, 0, 0, 0.6)',
-    textTertiary: 'rgba(0, 0, 0, 0.38)',
+    background: '#F2EFEA',
+    surface: '#FBFAF7',
+    primary: '#2F5D50',
+    primaryDark: '#234638',
+    secondary: '#3E6B57',
+    danger: '#B5523B',
+    warning: '#B7812C',
+    text: '#1A1814',
+    textSecondary: '#6B655C',
+    textTertiary: '#A39D93',
     textInverse: '#FFFFFF',
-    border: '#E5E7EB',
+    border: 'rgba(26, 24, 20, 0.08)',
     cardBackground: '#FFFFFF',
+    glass: 'rgba(255, 255, 255, 0.58)',
+    glassStrong: 'rgba(255, 255, 255, 0.78)',
+    glassBorder: 'rgba(255, 255, 255, 0.85)',
+    hairline: 'rgba(26, 24, 20, 0.06)',
+    ink: '#1A1814',
+    onInk: '#FBFAF7',
+    accentSoft: 'rgba(47, 93, 80, 0.12)',
+    positiveSoft: 'rgba(62, 107, 87, 0.12)',
+    dangerSoft: 'rgba(181, 82, 59, 0.12)',
+    warningSoft: 'rgba(183, 129, 44, 0.12)',
+    blobA: '#C9D3C0',
+    blobB: '#E8CDB8',
   },
   shadows: {
-    sm: { shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 2, elevation: 1 },
-    md: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 6, elevation: 4 },
-    lg: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 12, elevation: 8 }
+    sm: { shadowColor: 'rgba(26,24,20,1)', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 6, elevation: 0 },
+    md: { shadowColor: 'rgba(26,24,20,1)', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 24, elevation: 0 },
+    lg: { shadowColor: 'rgba(26,24,20,1)', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.10, shadowRadius: 32, elevation: 8 }
   }
 };
 
@@ -66,24 +95,36 @@ export const darkTheme = {
   ...commonTheme,
   isDark: true,
   colors: {
-    background: '#121212',
-    surface: '#1E1E1E',
-    primary: '#6366F1', // Slightly lighter indigo for dark mode
-    primaryDark: '#4F46E5',
-    secondary: '#10B981', // Slightly lighter emerald
-    danger: '#EF4444',
-    warning: '#FBBF24',
-    text: 'rgba(255, 255, 255, 0.87)',
-    textSecondary: 'rgba(255, 255, 255, 0.6)',
-    textTertiary: 'rgba(255, 255, 255, 0.38)',
-    textInverse: '#000000',
-    border: '#333333',
-    cardBackground: '#1E1E1E',
+    background: '#0E0E0C',
+    surface: '#171714',
+    primary: '#3F7A68',
+    primaryDark: '#2F5D50',
+    secondary: '#7FB39A',
+    danger: '#E08A70',
+    warning: '#D9AE62',
+    text: '#F2EEE6',
+    textSecondary: '#A8A297',
+    textTertiary: '#6E695F',
+    textInverse: '#0E0E0C',
+    border: 'rgba(255, 255, 255, 0.08)',
+    cardBackground: '#1B1B18',
+    glass: 'rgba(255, 255, 255, 0.055)',
+    glassStrong: 'rgba(255, 255, 255, 0.09)',
+    glassBorder: 'rgba(255, 255, 255, 0.10)',
+    hairline: 'rgba(255, 255, 255, 0.06)',
+    ink: '#F2EEE6',
+    onInk: '#0E0E0C',
+    accentSoft: 'rgba(63, 122, 104, 0.16)',
+    positiveSoft: 'rgba(127, 179, 154, 0.14)',
+    dangerSoft: 'rgba(224, 138, 112, 0.14)',
+    warningSoft: 'rgba(217, 174, 98, 0.14)',
+    blobA: '#1E2B24',
+    blobB: '#2B1F18',
   },
   shadows: {
-    sm: { shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.3, shadowRadius: 2, elevation: 1 },
-    md: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.4, shadowRadius: 6, elevation: 4 },
-    lg: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.5, shadowRadius: 12, elevation: 8 }
+    sm: { shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.2, shadowRadius: 4, elevation: 0 },
+    md: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 12, elevation: 0 },
+    lg: { shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 24, elevation: 8 }
   }
 };
 

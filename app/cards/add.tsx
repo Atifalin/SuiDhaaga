@@ -9,10 +9,11 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
+import { ScreenHeader } from '@/src/components/ui';
 
 import { CARD_GRADIENTS, AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
@@ -25,11 +26,12 @@ export default function AddCardScreen() {
   const insets = useSafeAreaInsets();
   const styles = getStyles(theme, insets);
   const router = useRouter();
+  const params = useLocalSearchParams<{ lastFour?: string; bankName?: string }>();
   const { addCard } = useCardsStore();
 
-  const [bankName, setBankName] = useState('');
+  const [bankName, setBankName] = useState(params.bankName || '');
   const [cardName, setCardName] = useState('');
-  const [lastFour, setLastFour] = useState('');
+  const [lastFour, setLastFour] = useState(params.lastFour || '');
   const [network, setNetwork] = useState<CardNetwork>('visa');
   const [gradientIndex, setGradientIndex] = useState(0);
   const [billingDate, setBillingDate] = useState('1');
@@ -134,6 +136,7 @@ export default function AddCardScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
     >
+      <ScreenHeader title="Add Card" />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -355,7 +358,7 @@ export default function AddCardScreen() {
 const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: 'transparent',
   },
   scrollView: {
     flex: 1,
@@ -366,7 +369,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   previewContainer: {
     alignItems: 'center',
     paddingVertical: theme.spacing['2xl'],
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
     ...theme.shadows.sm,
@@ -403,7 +406,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     marginBottom: theme.spacing.xs,
   },
   input: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderWidth: 1,
     borderColor: theme.colors.border,
     borderRadius: theme.radii.lg,
@@ -423,7 +426,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     borderRadius: theme.radii.lg,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
   },
   networkButtonActive: {
     borderColor: theme.colors.primary,
@@ -451,7 +454,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     borderRadius: theme.radii.lg,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
   },
   typeButtonActive: {
     backgroundColor: theme.colors.primary,
@@ -471,7 +474,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     paddingHorizontal: theme.spacing['2xl'],
   },
   chip: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
     borderRadius: theme.radii.full,
@@ -519,7 +522,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     borderRadius: 19,
   },
   footer: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     paddingHorizontal: theme.spacing['2xl'],
     paddingTop: theme.spacing.lg,
     paddingBottom: Math.max(insets.bottom, theme.spacing.lg),

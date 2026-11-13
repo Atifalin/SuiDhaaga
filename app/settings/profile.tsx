@@ -13,6 +13,7 @@ import { Stack, useRouter } from 'expo-router';
 import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
 import { useSettingsStore } from '@/src/store/settings';
+import { ScreenHeader, Button } from '@/src/components/ui';
 
 export default function EditProfileScreen() {
   const theme = useAppTheme();
@@ -31,24 +32,7 @@ export default function EditProfileScreen() {
       style={styles.container} 
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Stack.Screen 
-        options={{
-          title: 'Edit Profile',
-          headerStyle: { backgroundColor: theme.colors.background },
-          headerShadowVisible: false,
-          headerTintColor: theme.colors.text,
-          headerLeft: () => (
-            <TouchableOpacity onPress={() => router.back()} style={{ paddingRight: 16 }}>
-              <Text style={{ fontSize: 24, color: theme.colors.text }}>←</Text>
-            </TouchableOpacity>
-          ),
-          headerRight: () => (
-            <TouchableOpacity onPress={handleSave}>
-              <Text style={{ fontSize: 16, fontWeight: '600', color: theme.colors.primary }}>Save</Text>
-            </TouchableOpacity>
-          ),
-        }} 
-      />
+      <ScreenHeader title="Profile" rightActions={<Button label="Save" variant="secondary" size="md" onPress={handleSave} />} />
 
       <View style={styles.content}>
         <View style={styles.avatarContainer}>
@@ -78,7 +62,7 @@ export default function EditProfileScreen() {
 const getStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: 'transparent',
   },
   content: {
     padding: theme.spacing['2xl'],
@@ -112,7 +96,7 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
     marginBottom: theme.spacing.xs,
   },
   input: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderWidth: 1,
     borderColor: theme.colors.border,
     borderRadius: theme.radii.lg,

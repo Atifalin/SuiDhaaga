@@ -25,6 +25,9 @@
 - 📅 **Statement & Due Date Tracking**: Monitor billing cycles, due dates, credit limits, and available balances.
 - 💾 **Backup & Restore**: Full SQLite database export/import, automated backups, and CSV/JSON transaction data export.
 - 🗑️ **Trash & Soft Delete**: Safely recover accidentally deleted transactions.
+- 🏦 **Cash & Bank**: Track bank accounts and a cash wallet — UPI/debit spends, ATM withdrawals, cash on hand — separately from cards.
+- 📜 **Activity Log**: A plain-English log of everything the app saw and did (SMS, notifications, confirmations, edits), grouped by day.
+- 🔍 **Smarter capture**: Bank/UPI SMS (Indian Bank, SBI, HDFC, ICICI…) and PhonePe/GPay/Paytm notifications are parsed into a review inbox; nothing is saved without confirmation.
 
 ---
 

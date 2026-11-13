@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, Alert, Text, TouchableOpacity } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ScreenHeader } from '@/src/components/ui';
 import { TransactionForm } from '@/src/components/transactions/TransactionForm';
 import { useTransactionsStore } from '@/src/store/transactions';
 import { AppTheme } from '@/src/constants/theme';
@@ -64,6 +65,7 @@ export default function EditTransactionScreen() {
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Edit Transaction" />
       <TransactionForm 
         initialValues={transaction}
         onSubmit={handleSubmit} 
@@ -77,6 +79,6 @@ export default function EditTransactionScreen() {
 const getStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: 'transparent',
   },
 });

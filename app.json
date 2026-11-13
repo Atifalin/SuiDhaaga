@@ -2,7 +2,7 @@
   "expo": {
     "name": "SuiDhaaga",
     "slug": "SuiDhaaga",
-    "version": "1.0.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "suidhaaga",
@@ -19,7 +19,14 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.SuiDhaaga"
+      "package": "com.anonymous.SuiDhaaga",
+      "permissions": [
+        "READ_SMS",
+        "RECEIVE_SMS",
+        "POST_NOTIFICATIONS",
+        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+      ],
+      "versionCode": 3
     },
     "web": {
       "bundler": "metro",
@@ -37,7 +44,8 @@
         }
       ],
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      "./plugins/withSuiCapture"
     ],
     "experiments": {
       "typedRoutes": true

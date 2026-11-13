@@ -3,56 +3,70 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Transaction, Category } from '@/src/types';
 import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
+import { AmountText, Badge } from '@/src/components/ui';
 
 interface TransactionRowProps {
   transaction: Transaction;
   category?: Category;
   currencySymbol: string;
+  cardLabel?: string;
   onPress?: () => void;
 }
 
-export function TransactionRow({ transaction, category, currencySymbol, onPress }: TransactionRowProps) {
+const SOURCE_LABELS: Record<string, string> = {
+  sms: 'SMS',
+  notification: 'Notif',
+  screenshot: 'Shot',
+};
+
+export function TransactionRow({ transaction, category, currencySymbol, cardLabel, onPress }: TransactionRowProps) {
   const theme = useAppTheme();
   const styles = getStyles(theme);
-  // Format the date (simple formatting, e.g. "Oct 12")
+
   const dateObj = new Date(transaction.transactionDate);
-  const formattedDate = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  
+  const hasTime = dateObj.getHours() !== 0 || dateObj.getMinutes() !== 0;
+  const formatted = hasTime
+    ? dateObj.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    : dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
   const icon = category?.icon || '📦';
-  const color = category?.color || theme.colors.textSecondary;
+  const sourceTag = transaction.source && transaction.source !== 'manual'
+    ? SOURCE_LABELS[transaction.source]
+    : null;
+
+  const subtitle = [
+    category?.name || 'Uncategorized',
+    cardLabel,
+    formatted,
+    sourceTag,
+  ].filter(Boolean).join(' · ');
 
   return (
-    <TouchableOpacity 
-      style={styles.container} 
+    <TouchableOpacity
+      style={styles.container}
       onPress={onPress}
       activeOpacity={0.7}
       disabled={!onPress}
     >
-      <View style={[styles.iconContainer, { backgroundColor: color + '15' }]}>
+      <View style={styles.iconContainer}>
         <Text style={styles.icon}>{icon}</Text>
       </View>
-      
+
       <View style={styles.details}>
         <View style={styles.particularRow}>
           <Text style={styles.particular} numberOfLines={1}>
             {transaction.particular}
           </Text>
           {transaction.expenseNature === 'faltu' && (
-            <View style={styles.faltuBadge}>
-              <Text style={styles.faltuBadgeText}>Faltu</Text>
-            </View>
+            <Badge label="Faltu" tone="danger" />
           )}
         </View>
-        <Text style={styles.categoryName}>
-          {category?.name || 'Uncategorized'} • {formattedDate}
+        <Text style={styles.categoryName} numberOfLines={1}>
+          {subtitle}
         </Text>
       </View>
 
-      <View style={styles.amountContainer}>
-        <Text style={styles.amount}>
-          {currencySymbol}{transaction.amount.toLocaleString()}
-        </Text>
-      </View>
+      <AmountText amount={transaction.amount} size="md" />
     </TouchableOpacity>
   );
 }
@@ -62,18 +76,20 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: theme.spacing.md,
-    backgroundColor: theme.colors.background,
+    gap: theme.spacing.md,
   },
   iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 42,
+    height: 42,
+    borderRadius: theme.radii.md,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: theme.spacing.md,
+    backgroundColor: theme.colors.glassStrong,
+    borderWidth: 1,
+    borderColor: theme.colors.glassBorder,
   },
   icon: {
-    fontSize: 24,
+    fontSize: 20,
   },
   details: {
     flex: 1,
@@ -87,35 +103,13 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
   },
   particular: {
     fontSize: theme.typography.sizes.md,
-    fontWeight: theme.typography.weights.medium as '500',
+    fontFamily: theme.fonts.medium,
     color: theme.colors.text,
     flexShrink: 1,
-  },
-  faltuBadge: {
-    backgroundColor: theme.isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEF2F2',
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: theme.isDark ? 'rgba(239, 68, 68, 0.4)' : '#FECACA',
-  },
-  faltuBadgeText: {
-    fontSize: 9,
-    fontWeight: '700',
-    color: theme.colors.danger,
-    textTransform: 'uppercase',
   },
   categoryName: {
     fontSize: theme.typography.sizes.sm,
     color: theme.colors.textSecondary,
-  },
-  amountContainer: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
-  amount: {
-    fontSize: theme.typography.sizes.md,
-    fontWeight: theme.typography.weights.semibold as '600',
-    color: theme.colors.text,
+    fontFamily: theme.fonts.regular,
   },
 });

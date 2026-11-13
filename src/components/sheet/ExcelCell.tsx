@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { EXCEL_COLORS, GRID_DIMENSIONS } from '@/src/constants/excelTheme';
+import { EXCEL_COLORS, EXCEL_COLORS_DARK, useExcelColors, GRID_DIMENSIONS } from '@/src/constants/excelTheme';
 import { formatRupee } from '@/src/utils/sheetFormatters';
 
 interface ExcelCellProps {
@@ -38,6 +38,8 @@ export const ExcelCell: React.FC<ExcelCellProps> = ({
   hasDividerRight,
   currencySymbol = '₹',
 }) => {
+  const C = useExcelColors();
+  const styles = getStyles(C);
   if (isColLetter) {
     return (
       <View
@@ -127,7 +129,7 @@ export const ExcelCell: React.FC<ExcelCellProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (C: typeof EXCEL_COLORS) => StyleSheet.create({
   colLetterCell: {
     backgroundColor: '#000000',
     justifyContent: 'center',
@@ -166,7 +168,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#BFBFBF',
   },
   selectedDateCell: {
-    backgroundColor: EXCEL_COLORS.selectedCellBg,
+    backgroundColor: C.selectedCellBg,
   },
   dateText: {
     color: '#000000',
@@ -187,9 +189,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FAFAFA',
   },
   selectedCell: {
-    borderColor: EXCEL_COLORS.selectedCellBorder,
+    borderColor: C.selectedCellBorder,
     borderWidth: 2,
-    backgroundColor: EXCEL_COLORS.selectedCellBg,
+    backgroundColor: C.selectedCellBg,
     zIndex: 10,
   },
   cellText: {
@@ -198,7 +200,7 @@ const styles = StyleSheet.create({
     color: '#111827',
   },
   selectedCellText: {
-    color: EXCEL_COLORS.primary,
+    color: C.primary,
   },
   totalCell: {
     backgroundColor: '#FFFFFF',
@@ -223,7 +225,7 @@ const styles = StyleSheet.create({
     width: 0,
     height: 0,
     borderTopWidth: 6,
-    borderTopColor: EXCEL_COLORS.excelFormulaGreenCorner,
+    borderTopColor: C.excelFormulaGreenCorner,
     borderRightWidth: 6,
     borderRightColor: 'transparent',
   },
@@ -240,6 +242,6 @@ const styles = StyleSheet.create({
   },
   dividerRight: {
     borderRightWidth: 2,
-    borderRightColor: EXCEL_COLORS.axisSbiDivider,
+    borderRightColor: C.axisSbiDivider,
   },
 });

@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { SheetCreditCard } from '@/src/types/sheet';
-import { EXCEL_COLORS } from '@/src/constants/excelTheme';
+import { EXCEL_COLORS, useExcelColors } from '@/src/constants/excelTheme';
 import { formatRupee } from '@/src/utils/sheetFormatters';
 
 interface KeypadModalProps {
@@ -35,6 +35,8 @@ export const KeypadModal: React.FC<KeypadModalProps> = ({
   onSave,
   onClose,
 }) => {
+  const C = useExcelColors();
+  const styles = getStyles(C);
   const [expression, setExpression] = useState('');
   const [note, setNote] = useState('');
   const [showNoteInput, setShowNoteInput] = useState(false);
@@ -299,7 +301,7 @@ export const KeypadModal: React.FC<KeypadModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (C: typeof EXCEL_COLORS) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -353,12 +355,12 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   dateBadge: {
-    backgroundColor: EXCEL_COLORS.variantHeaderBg,
+    backgroundColor: C.variantHeaderBg,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: EXCEL_COLORS.variantHeaderBorder,
+    borderColor: C.variantHeaderBorder,
   },
   dateBadgeText: {
     fontSize: 12,
@@ -387,7 +389,7 @@ const styles = StyleSheet.create({
   evalResultPreview: {
     fontSize: 18,
     fontWeight: '700',
-    color: EXCEL_COLORS.primary,
+    color: C.primary,
     marginLeft: 8,
   },
   noteInputRow: {
@@ -485,8 +487,8 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   saveKeypadBtn: {
-    backgroundColor: EXCEL_COLORS.primary,
-    borderColor: EXCEL_COLORS.primary,
+    backgroundColor: C.primary,
+    borderColor: C.primary,
   },
   saveKeypadBtnText: {
     fontSize: 20,
@@ -514,10 +516,10 @@ const styles = StyleSheet.create({
     flex: 2,
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: EXCEL_COLORS.primary,
+    backgroundColor: C.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: EXCEL_COLORS.primary,
+    shadowColor: C.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,

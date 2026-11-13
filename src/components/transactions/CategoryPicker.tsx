@@ -83,7 +83,7 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
     padding: theme.spacing.xs,
     borderRadius: theme.radii.lg,
     borderWidth: 1,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glassStrong,
   },
   icon: {
     fontSize: 24,

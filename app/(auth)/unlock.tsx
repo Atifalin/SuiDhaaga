@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   Dimensions,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 
 import { useSettingsStore } from '@/src/store/settings';
@@ -61,19 +60,9 @@ export default function UnlockScreen() {
   }, [biometricType]);
 
   const biometricLabel = getBiometricLabel(biometricType);
-  const biometricIcon = biometricType === 'face' ? '👤' : 
-                        biometricType === 'fingerprint' ? '👆' : 
-                        biometricType === 'pin' ? '🔢' : '🔐';
 
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={[theme.colors.background, theme.colors.surface, theme.colors.background]}
-        style={StyleSheet.absoluteFill}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      />
-
       <View style={styles.logoContainer}>
         <View style={styles.lockIconContainer}>
           <Text style={styles.lockIcon}>🧵</Text>
@@ -95,7 +84,6 @@ export default function UnlockScreen() {
           activeOpacity={0.8}
         >
           <View style={styles.unlockButtonInner}>
-            <Text style={styles.unlockIcon}>{biometricIcon}</Text>
             <Text style={styles.unlockText}>
               {biometricType !== 'none' ? `Unlock with ${biometricLabel}` : 'Unlock'}
             </Text>
@@ -118,7 +106,7 @@ export default function UnlockScreen() {
 const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -129,8 +117,10 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   lockIconContainer: {
     width: 100,
     height: 100,
-    borderRadius: 50,
-    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radii['2xl'],
+    backgroundColor: theme.colors.glassStrong,
+    borderWidth: 1,
+    borderColor: theme.colors.glassBorder,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: theme.spacing.xl,
@@ -140,8 +130,8 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     fontSize: 48,
   },
   appName: {
+    fontFamily: theme.fonts.bold,
     fontSize: theme.typography.sizes['3xl'],
-    fontWeight: theme.typography.weights.bold as '700',
     color: theme.colors.text,
     letterSpacing: 1,
   },
@@ -167,9 +157,9 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   },
   unlockButton: {
     width: '100%',
-    borderRadius: theme.radii.xl,
+    borderRadius: theme.radii['2xl'],
     overflow: 'hidden',
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.ink,
     ...theme.shadows.md,
   },
   unlockButtonInner: {
@@ -180,13 +170,10 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     paddingHorizontal: theme.spacing['2xl'],
     gap: theme.spacing.md,
   },
-  unlockIcon: {
-    fontSize: 24,
-  },
   unlockText: {
+    fontFamily: theme.fonts.semibold,
     fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.semibold as '600',
-    color: '#FFFFFF',
+    color: theme.colors.onInk,
   },
   errorContainer: {
     marginTop: theme.spacing.lg,

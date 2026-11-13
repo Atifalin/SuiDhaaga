@@ -43,7 +43,7 @@ const getDueDateBadgeInfo = (
   if (paymentStatus === 'paid') {
     return {
       text: 'Paid in Full ✓',
-      backgroundColor: theme.isDark ? 'rgba(16, 185, 129, 0.2)' : '#D1FAE5',
+      backgroundColor: theme.isDark ? theme.colors.positiveSoft : theme.colors.positiveSoft,
       textColor: theme.colors.secondary,
     };
   }
@@ -67,7 +67,7 @@ const getDueDateBadgeInfo = (
     const daysOverdue = Math.abs(diffDays);
     return {
       text: `Overdue by ${daysOverdue} ${daysOverdue === 1 ? 'day' : 'days'}`,
-      backgroundColor: theme.isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2',
+      backgroundColor: theme.isDark ? theme.colors.dangerSoft : theme.colors.dangerSoft,
       textColor: theme.colors.danger,
     };
   }
@@ -75,7 +75,7 @@ const getDueDateBadgeInfo = (
   if (diffDays === 0) {
     return {
       text: 'Due Today',
-      backgroundColor: theme.isDark ? 'rgba(245, 158, 11, 0.2)' : '#FEF3C7',
+      backgroundColor: theme.isDark ? theme.colors.warningSoft : theme.colors.warningSoft,
       textColor: theme.colors.warning,
     };
   }
@@ -83,14 +83,14 @@ const getDueDateBadgeInfo = (
   if (diffDays === 1) {
     return {
       text: 'Due Tomorrow',
-      backgroundColor: theme.isDark ? 'rgba(245, 158, 11, 0.2)' : '#FEF3C7',
+      backgroundColor: theme.isDark ? theme.colors.warningSoft : theme.colors.warningSoft,
       textColor: theme.colors.warning,
     };
   }
 
   return {
     text: `Due in ${diffDays} days`,
-    backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
+    backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
     textColor: theme.colors.primary,
   };
 };
@@ -654,7 +654,7 @@ const getStyles = (theme: AppTheme) =>
       justifyContent: 'space-between',
       paddingHorizontal: theme.spacing['2xl'],
       paddingBottom: theme.spacing.md,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.border,
       ...theme.shadows.sm,
@@ -689,12 +689,12 @@ const getStyles = (theme: AppTheme) =>
       marginTop: 1,
     },
     headerActionBtn: {
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderRadius: theme.radii.full,
       paddingHorizontal: theme.spacing.lg,
       paddingVertical: 7,
       borderWidth: 1,
-      borderColor: theme.isDark ? 'rgba(99, 102, 241, 0.3)' : '#C7D2FE',
+      borderColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
     },
     headerActionBtnText: {
       fontSize: theme.typography.sizes.xs,
@@ -712,7 +712,7 @@ const getStyles = (theme: AppTheme) =>
       marginBottom: theme.spacing.xl,
     },
     statementBanner: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii['2xl'],
       borderWidth: 1,
       borderColor: theme.colors.border,
@@ -784,7 +784,7 @@ const getStyles = (theme: AppTheme) =>
       color: theme.colors.warning,
     },
     paidStrip: {
-      backgroundColor: theme.isDark ? 'rgba(16, 185, 129, 0.12)' : '#ECFDF5',
+      backgroundColor: theme.isDark ? theme.colors.positiveSoft : theme.colors.positiveSoft,
       borderRadius: theme.radii.md,
       paddingVertical: 8,
       paddingHorizontal: theme.spacing.md,
@@ -796,7 +796,7 @@ const getStyles = (theme: AppTheme) =>
       color: theme.colors.secondary,
     },
     partialStrip: {
-      backgroundColor: theme.isDark ? 'rgba(245, 158, 11, 0.12)' : '#FFFBEB',
+      backgroundColor: theme.colors.warningSoft,
       borderRadius: theme.radii.md,
       paddingVertical: 8,
       paddingHorizontal: theme.spacing.md,
@@ -878,7 +878,7 @@ const getStyles = (theme: AppTheme) =>
       gap: theme.spacing.md,
     },
     breakdownItemCard: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.xl,
       padding: theme.spacing.lg,
       borderWidth: 1,
@@ -939,7 +939,7 @@ const getStyles = (theme: AppTheme) =>
       borderRadius: 3,
     },
     emptyTransactionsCard: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.xl,
       padding: theme.spacing['2xl'],
       alignItems: 'center',
@@ -957,7 +957,7 @@ const getStyles = (theme: AppTheme) =>
       textAlign: 'center',
     },
     transactionsList: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.xl,
       borderWidth: 1,
       borderColor: theme.colors.border,
@@ -1007,13 +1007,13 @@ const getStyles = (theme: AppTheme) =>
       color: theme.colors.textSecondary,
     },
     txCardPill: {
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderRadius: theme.radii.sm,
       paddingHorizontal: 5,
       paddingVertical: 1,
     },
     txCardPillAddon: {
-      backgroundColor: theme.isDark ? 'rgba(245, 158, 11, 0.15)' : '#FEF3C7',
+      backgroundColor: theme.isDark ? theme.colors.warningSoft : theme.colors.warningSoft,
     },
     txCardPillText: {
       fontSize: 9,

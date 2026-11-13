@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { SheetCreditCard, SheetCycle } from '@/src/types/sheet';
-import { EXCEL_COLORS } from '@/src/constants/excelTheme';
+import { EXCEL_COLORS, useExcelColors } from '@/src/constants/excelTheme';
 import { formatRupee, formatSheetDate } from '@/src/utils/sheetFormatters';
 
 interface QuickAddModalProps {
@@ -32,6 +32,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   onSave,
   onClose,
 }) => {
+  const C = useExcelColors();
+  const styles = getStyles(C);
   const [selectedCardId, setSelectedCardId] = useState<string>('');
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [amountStr, setAmountStr] = useState<string>('');
@@ -214,7 +216,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (C: typeof EXCEL_COLORS) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -271,7 +273,7 @@ const styles = StyleSheet.create({
   },
   cardPillSelected: {
     backgroundColor: '#E8F5E9',
-    borderColor: EXCEL_COLORS.primary,
+    borderColor: C.primary,
   },
   cardPillBank: {
     fontSize: 10,
@@ -279,7 +281,7 @@ const styles = StyleSheet.create({
     color: '#0F3876',
   },
   cardPillBankSelected: {
-    color: EXCEL_COLORS.primary,
+    color: C.primary,
   },
   cardPillName: {
     fontSize: 12,
@@ -312,8 +314,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   dateChipSelected: {
-    backgroundColor: EXCEL_COLORS.variantHeaderBg,
-    borderColor: EXCEL_COLORS.variantHeaderBorder,
+    backgroundColor: C.variantHeaderBg,
+    borderColor: C.variantHeaderBorder,
   },
   dateChipText: {
     fontSize: 11,
@@ -337,7 +339,7 @@ const styles = StyleSheet.create({
   currencyPrefix: {
     fontSize: 24,
     fontWeight: '800',
-    color: EXCEL_COLORS.primary,
+    color: C.primary,
     marginRight: 6,
   },
   amountInput: {
@@ -377,12 +379,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   saveBtn: {
-    backgroundColor: EXCEL_COLORS.primary,
+    backgroundColor: C.primary,
     borderRadius: 14,
     paddingVertical: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: EXCEL_COLORS.primary,
+    shadowColor: C.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,

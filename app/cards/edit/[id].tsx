@@ -14,6 +14,7 @@ import { useRouter, useLocalSearchParams, Stack } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
+import { ScreenHeader } from '@/src/components/ui';
 
 import { CARD_GRADIENTS, AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
@@ -158,19 +159,7 @@ export default function EditCardScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
     >
-      <Stack.Screen 
-        options={{
-          title: 'Edit Card',
-          headerStyle: { backgroundColor: theme.colors.background },
-          headerShadowVisible: false,
-          headerTintColor: theme.colors.text,
-          headerLeft: () => (
-            <TouchableOpacity onPress={() => router.back()} style={{ paddingRight: 16 }}>
-              <Text style={{ fontSize: 24, color: theme.colors.text }}>←</Text>
-            </TouchableOpacity>
-          ),
-        }} 
-      />
+      <ScreenHeader title="Edit Card" />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -400,7 +389,7 @@ export default function EditCardScreen() {
 const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: 'transparent',
   },
   scrollView: {
     flex: 1,
@@ -411,7 +400,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   previewContainer: {
     alignItems: 'center',
     paddingVertical: theme.spacing['2xl'],
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
     ...theme.shadows.sm,
@@ -432,7 +421,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     letterSpacing: 0.5,
   },
   input: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.lg,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.lg,
@@ -448,7 +437,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     borderRadius: theme.radii.lg,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
   },
   typeButtonActive: {
     backgroundColor: theme.colors.primary,
@@ -468,7 +457,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     paddingHorizontal: theme.spacing['2xl'],
   },
   chip: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
     borderRadius: theme.radii.full,
@@ -526,7 +515,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     fontWeight: '600',
   },
   footer: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     paddingHorizontal: theme.spacing['2xl'],
     paddingTop: theme.spacing.lg,
     paddingBottom: Math.max(insets.bottom, theme.spacing.lg),

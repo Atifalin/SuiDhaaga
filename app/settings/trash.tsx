@@ -1,12 +1,14 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, SectionList, TouchableOpacity, Alert } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
 import { useTransactionsStore } from '@/src/store/transactions';
+import { useAccountsStore } from '@/src/store/accounts';
 import { useSettingsStore } from '@/src/store/settings';
 import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
-import { Transaction } from '@/src/types';
+import { AccountEntry, Transaction } from '@/src/types';
+import { ScreenHeader } from '@/src/components/ui';
 
 export default function TrashScreen() {
   const theme = useAppTheme();
@@ -14,11 +16,13 @@ export default function TrashScreen() {
   const styles = getStyles(theme, insets);
   const router = useRouter();
   const { deletedTransactions, loadDeletedTransactions, restoreTransaction, permanentlyDeleteTransaction } = useTransactionsStore();
+  const { deletedEntries, loadDeleted, restoreEntry, permanentlyDeleteEntry, accounts } = useAccountsStore();
   const { settings } = useSettingsStore();
 
   useEffect(() => {
     loadDeletedTransactions();
-  }, [loadDeletedTransactions]);
+    loadDeleted();
+  }, [loadDeletedTransactions, loadDeleted]);
 
   const handleRestore = (id: string) => {
     Alert.alert(
@@ -53,6 +57,50 @@ export default function TrashScreen() {
       ]
     );
   };
+
+  const confirmEntry = (id: string, action: 'restore' | 'purge') => {
+    Alert.alert(
+      action === 'restore' ? 'Restore Entry' : 'Delete Permanently',
+      action === 'restore' ? 'Restore this cash/bank entry?' : 'This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: action === 'restore' ? 'Restore' : 'Delete',
+          style: action === 'restore' ? 'default' : 'destructive',
+          onPress: async () => {
+            if (action === 'restore') await restoreEntry(id);
+            else await permanentlyDeleteEntry(id);
+          },
+        },
+      ]
+    );
+  };
+
+  const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? 'Account';
+
+  const renderEntry = ({ item }: { item: AccountEntry }) => (
+    <View style={styles.transactionCard}>
+      <View style={styles.transactionInfo}>
+        <Text style={styles.particular}>{item.particular}</Text>
+        <Text style={styles.date}>
+          {item.kind} · {accountName(item.accountId)} · deleted {item.deletedAt ? new Date(item.deletedAt).toLocaleDateString() : 'recently'}
+        </Text>
+      </View>
+      <View style={styles.amountContainer}>
+        <Text style={styles.amount}>
+          {settings.currency}{item.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        </Text>
+      </View>
+      <View style={styles.actions}>
+        <TouchableOpacity style={[styles.actionButton, styles.restoreButton]} onPress={() => confirmEntry(item.id, 'restore')}>
+          <Text style={styles.restoreText}>Restore</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.actionButton, styles.deleteButton]} onPress={() => confirmEntry(item.id, 'purge')}>
+          <Text style={styles.deleteText}>Delete</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
 
   const renderItem = ({ item }: { item: Transaction }) => {
     return (
@@ -90,31 +138,25 @@ export default function TrashScreen() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen 
-        options={{
-          title: 'Recently Deleted',
-          headerStyle: { backgroundColor: theme.colors.background },
-          headerShadowVisible: false,
-          headerTintColor: theme.colors.text,
-          headerLeft: () => (
-            <TouchableOpacity onPress={() => router.back()} style={{ paddingRight: 16 }}>
-              <Text style={{ fontSize: 24, color: theme.colors.text }}>←</Text>
-            </TouchableOpacity>
-          ),
-        }} 
-      />
+      <ScreenHeader title="Recently Deleted" />
 
-      {deletedTransactions.length === 0 ? (
+      {deletedTransactions.length === 0 && deletedEntries.length === 0 ? (
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyIcon}>🗑️</Text>
-          <Text style={styles.emptyText}>No deleted transactions</Text>
-          <Text style={styles.emptySubText}>Transactions you delete will appear here.</Text>
+          <Text style={styles.emptyText}>No deleted items</Text>
+          <Text style={styles.emptySubText}>Transactions and entries you delete will appear here.</Text>
         </View>
       ) : (
-        <FlatList
-          data={deletedTransactions}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
+        <SectionList
+          sections={[
+            { title: 'Transactions', data: deletedTransactions as any[] },
+            { title: 'Cash & Bank entries', data: deletedEntries as any[] },
+          ].filter((sec) => sec.data.length > 0)}
+          keyExtractor={(item: any) => item.id}
+          renderItem={({ item, section }) =>
+            section.title === 'Transactions' ? renderItem({ item } as any) : renderEntry({ item } as any)
+          }
+          renderSectionHeader={({ section }) => <Text style={styles.sectionHeader}>{section.title}</Text>}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
         />
@@ -126,7 +168,7 @@ export default function TrashScreen() {
 const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: 'transparent',
   },
   listContent: {
     padding: theme.spacing['2xl'],
@@ -134,7 +176,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     gap: theme.spacing.lg,
   },
   transactionCard: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.xl,
     padding: theme.spacing.lg,
     ...theme.shadows.sm,
@@ -189,6 +231,15 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     color: theme.colors.danger,
     fontWeight: '600',
     fontSize: theme.typography.sizes.sm,
+  },
+  sectionHeader: {
+    fontSize: theme.typography.sizes.xs,
+    fontWeight: '700',
+    color: theme.colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginTop: theme.spacing.lg,
+    marginBottom: theme.spacing.xs,
   },
   emptyContainer: {
     flex: 1,

@@ -76,7 +76,7 @@ export default function OnboardingScreen() {
           <TextInput
             style={styles.nameInput}
             placeholder="Dad"
-            placeholderTextColor={theme.colors.textTertiary ?? '#9CA3AF'}
+            placeholderTextColor={theme.colors.textTertiary ?? theme.colors.textTertiary}
             value={name}
             onChangeText={setName}
             autoCapitalize="words"
@@ -111,7 +111,7 @@ export default function OnboardingScreen() {
 const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: 'transparent',
   },
   content: {
     flex: 1,
@@ -128,7 +128,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     justifyContent: 'center',
     alignItems: 'center',
     ...theme.shadows.lg,
@@ -142,7 +142,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   },
   welcomeTitle: {
     fontSize: theme.typography.sizes['2xl'],
-    fontWeight: theme.typography.weights.bold as '700',
+    fontFamily: theme.fonts.bold,
     color: theme.colors.text,
     textAlign: 'center',
     marginBottom: theme.spacing.md,
@@ -158,23 +158,23 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   },
   inputLabel: {
     fontSize: theme.typography.sizes.md,
-    fontWeight: theme.typography.weights.semibold as '600',
+    fontFamily: theme.fonts.semibold,
     color: theme.colors.text,
     marginBottom: theme.spacing.md,
   },
   nameInput: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.lg,
     paddingHorizontal: theme.spacing.xl,
     paddingVertical: theme.spacing.lg,
     fontSize: theme.typography.sizes.xl,
-    fontWeight: theme.typography.weights.medium as '500',
+    fontFamily: theme.fonts.medium,
     color: theme.colors.text,
     ...theme.shadows.sm,
   },
   inputHint: {
     fontSize: theme.typography.sizes.xs,
-    color: theme.colors.textTertiary ?? '#9CA3AF',
+    color: theme.colors.textTertiary ?? theme.colors.textTertiary,
     marginTop: theme.spacing.sm,
     lineHeight: 18,
   },
@@ -183,7 +183,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   },
   continueButton: {
     width: '100%',
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.ink,
     borderRadius: theme.radii.xl,
     paddingVertical: theme.spacing.lg,
     alignItems: 'center',
@@ -194,7 +194,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   },
   continueButtonText: {
     fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.semibold as '600',
-    color: '#FFFFFF',
+    fontFamily: theme.fonts.semibold,
+    color: theme.colors.onInk,
   },
 });

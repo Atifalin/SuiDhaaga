@@ -12,8 +12,10 @@ import {
   Platform,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { toLocalISODate } from '@/src/utils/dates';
 import { SheetCycle, SheetCreditCard } from '@/src/types/sheet';
-import { EXCEL_COLORS } from '@/src/constants/excelTheme';
+import { EXCEL_COLORS, useExcelColors } from '@/src/constants/excelTheme';
 import { formatRupee } from '@/src/utils/sheetFormatters';
 import { useTransactionsStore } from '@/src/store/transactions';
 
@@ -42,24 +44,27 @@ export const ManageCycleModal: React.FC<ManageCycleModalProps> = ({
   onClearCycleData,
   onClose,
 }) => {
+  const C = useExcelColors();
+  const styles = getStyles(C);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [cycleName, setCycleName] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [endDate, setEndDate] = useState<Date | null>(null);
+  const [datePicker, setDatePicker] = useState<'start' | 'end' | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
 
   const { addTransaction } = useTransactionsStore();
 
   const handleCreate = () => {
     if (!startDate || !endDate) {
-      Alert.alert('Missing Dates', 'Please provide start and end dates (YYYY-MM-DD)');
+      Alert.alert('Missing Dates', 'Please pick start and end dates');
       return;
     }
-    onCreateCycle(cycleName.trim(), startDate.trim(), endDate.trim());
+    onCreateCycle(cycleName.trim(), toLocalISODate(startDate), toLocalISODate(endDate));
     setShowCreateForm(false);
     setCycleName('');
-    setStartDate('');
-    setEndDate('');
+    setStartDate(null);
+    setEndDate(null);
   };
 
   const handleSyncToTransactions = async () => {
@@ -214,21 +219,36 @@ export const ManageCycleModal: React.FC<ManageCycleModalProps> = ({
                       onChangeText={setCycleName}
                     />
                     <View style={styles.dateInputsRow}>
-                      <TextInput
-                        style={[styles.formInput, { flex: 1 }]}
-                        placeholder="Start (YYYY-MM-DD)"
-                        placeholderTextColor="#94A3B8"
-                        value={startDate}
-                        onChangeText={setStartDate}
-                      />
-                      <TextInput
-                        style={[styles.formInput, { flex: 1 }]}
-                        placeholder="End (YYYY-MM-DD)"
-                        placeholderTextColor="#94A3B8"
-                        value={endDate}
-                        onChangeText={setEndDate}
-                      />
+                      <TouchableOpacity
+                        style={[styles.formInput, { flex: 1, justifyContent: 'center' }]}
+                        onPress={() => setDatePicker('start')}
+                      >
+                        <Text style={{ color: startDate ? '#1E293B' : '#94A3B8', fontSize: 12 }}>
+                          {startDate ? `Start: ${toLocalISODate(startDate)}` : 'Start date'}
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.formInput, { flex: 1, justifyContent: 'center' }]}
+                        onPress={() => setDatePicker('end')}
+                      >
+                        <Text style={{ color: endDate ? '#1E293B' : '#94A3B8', fontSize: 12 }}>
+                          {endDate ? `End: ${toLocalISODate(endDate)}` : 'End date'}
+                        </Text>
+                      </TouchableOpacity>
                     </View>
+                    {datePicker && (
+                      <DateTimePicker
+                        value={(datePicker === 'start' ? startDate : endDate) || new Date()}
+                        mode="date"
+                        display="default"
+                        onChange={(_, d) => {
+                          setDatePicker(null);
+                          if (!d) return;
+                          if (datePicker === 'start') setStartDate(d);
+                          else setEndDate(d);
+                        }}
+                      />
+                    )}
                     <View style={styles.createBtnRow}>
                       <TouchableOpacity
                         style={styles.cancelCreateBtn}
@@ -277,7 +297,7 @@ export const ManageCycleModal: React.FC<ManageCycleModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (C: typeof EXCEL_COLORS) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -338,7 +358,7 @@ const styles = StyleSheet.create({
   },
   cycleItemActive: {
     backgroundColor: '#E8F5E9',
-    borderColor: EXCEL_COLORS.primary,
+    borderColor: C.primary,
   },
   cycleItemHeader: {
     flexDirection: 'row',
@@ -351,10 +371,10 @@ const styles = StyleSheet.create({
     color: '#1E293B',
   },
   cycleNameActive: {
-    color: EXCEL_COLORS.primary,
+    color: C.primary,
   },
   activeTag: {
-    backgroundColor: EXCEL_COLORS.primary,
+    backgroundColor: C.primary,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -461,7 +481,7 @@ const styles = StyleSheet.create({
   },
   submitCreateBtn: {
     flex: 2,
-    backgroundColor: EXCEL_COLORS.primary,
+    backgroundColor: C.primary,
     borderRadius: 8,
     paddingVertical: 8,
     alignItems: 'center',

@@ -38,10 +38,94 @@ export interface Transaction {
   receiptUri?: string;     // local file URI
   notes?: string;
   expenseNature?: ExpenseNature; // 'acche' | 'faltu', defaults to 'acche'
+  source?: 'manual' | 'sms' | 'notification' | 'screenshot';
+  captureId?: string;
   isDeleted?: boolean;     // soft delete flag
   deletedAt?: string;      // ISO date when deleted
   createdAt: string;
   updatedAt: string;
+}
+
+export type CaptureSource = 'sms' | 'notification' | 'screenshot' | 'paste';
+export type CaptureDirection = 'debit' | 'credit';
+export type CaptureStatus = 'pending' | 'added' | 'dismissed' | 'ignored' | 'archived';
+export type CaptureKind = 'card_spend' | 'card_credit' | 'account_spend' | 'withdrawal';
+
+export interface Capture {
+  id: string;
+  source: CaptureSource;
+  sourceApp?: string;
+  sender?: string;
+  rawText: string;
+  rawHash: string;
+  direction: CaptureDirection;
+  kind: CaptureKind;
+  amount?: number;
+  currency: string;
+  merchant?: string;
+  cardLastFour?: string;
+  bankHint?: string;
+  txnDate?: string;
+  matchedCardId?: string;
+  matchedAccountId?: string;
+  availableBalance?: number;
+  suggestedCategoryId?: string;
+  duplicateOfTransactionId?: string;
+  confidence: number;
+  parseEngine: 'rules' | 'mlkit+rules' | 'gemini' | 'ai';
+  receiptUri?: string;
+  status: CaptureStatus;
+  transactionId?: string;
+  accountEntryId?: string;
+  receivedAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AccountType = 'bank' | 'cash';
+export type AccountEntryKind = 'spend' | 'withdrawal' | 'adjustment';
+export type AccountEntrySource = 'manual' | 'sms' | 'notification' | 'screenshot';
+
+export interface Account {
+  id: string;
+  type: AccountType;
+  name: string;
+  bankName?: string;
+  lastFour?: string;
+  balance?: number;
+  balanceAsOf?: string; // YYYY-MM-DD
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AccountEntry {
+  id: string;
+  accountId: string;
+  kind: AccountEntryKind;
+  amount: number;
+  particular: string;
+  categoryId?: string;
+  entryDate: string; // local YYYY-MM-DD
+  notes?: string;
+  expenseNature?: ExpenseNature;
+  source?: AccountEntrySource;
+  captureId?: string;
+  isDeleted?: boolean;
+  deletedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ActivityLogEntry {
+  id: number;
+  at: number;
+  event: string;
+  title: string;
+  amount?: number;
+  refType?: string;
+  refId?: string;
+  captureId?: string;
+  data?: string;
 }
 
 export type PaymentStatus = 'unpaid' | 'partial' | 'paid';

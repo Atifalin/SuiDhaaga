@@ -68,6 +68,83 @@ export const EXCEL_COLORS = {
   cardShadow: 'rgba(0, 0, 0, 0.06)',
 };
 
+export const EXCEL_COLORS_DARK: typeof EXCEL_COLORS = {
+  // Excel Interface
+  topBarHeaderBg: '#107C41',
+  topBarDark: '#121210',
+  formulaBarBg: '#1B1B18',
+  headerRowBg: '#217346',
+
+  // Excel Grid
+  columnHeaderBg: '#22221E',
+  columnHeaderBorder: '#3A3A34',
+  columnHeaderActive: '#107C41',
+  rowNumberBg: '#22221E',
+  rowNumberBorder: '#3A3A34',
+  cellBorder: '#33332E',
+  cellBorderDarker: '#4A4A42',
+  axisSbiDivider: '#F2EEE6',
+
+  // Cell highlights & selections
+  selectedCellBorder: '#3FA35F',
+  selectedCellBg: '#153B2B',
+  activeRowBg: '#12251C',
+
+  // Bank Headers
+  bankAxisHeader: '#123F8A',
+  bankSbiHeader: '#005CB0',
+  bankHdfcHeader: '#005FA8',
+  bankIciciHeader: '#D03838',
+  bankGenericHeader: '#262622',
+
+  // Card Variant Headers (Row 2)
+  variantHeaderBg: '#3B3320',
+  variantHeaderBorder: '#6B5E36',
+  variantHeaderText: '#F2EEE6',
+
+  // Cardholder (Row 3)
+  holderPeach: '#3A2E22',
+  holderWhite: '#1B1B18',
+  holderSoftBlue: '#22293B',
+  holderSoftGreen: '#1E3327',
+  holderSoftPurple: '#2B2338',
+
+  // Card Type (Row 4)
+  primaryGreenBg: '#27AE60',
+  primaryGreenText: '#FFFFFF',
+  addonMintBg: '#24503A',
+  addonMintText: '#BFE6D0',
+
+  // Card Last4 (Row 5)
+  last4Text: '#A8A297',
+  last4Bg: '#1B1B18',
+
+  // Totals Row
+  totalsRowBg: '#1B1B18',
+  totalsText: '#F2EEE6',
+  totalsBorderTop: '#F2EEE6',
+  totalsBorderBottom: '#5B8DC9',
+  excelFormulaGreenCorner: '#27AE60',
+
+  // App UI
+  surface: '#1B1B18',
+  background: '#0E0E0C',
+  textPrimary: '#F2EEE6',
+  textSecondary: '#A8A297',
+  primary: '#107C41',
+  accent: '#5B8DC9',
+  danger: '#E08A70',
+  success: '#7FB39A',
+  cardShadow: 'rgba(0, 0, 0, 0.35)',
+};
+
+import { useAppTheme } from '@/src/hooks/useAppTheme';
+
+export const useExcelColors = (): typeof EXCEL_COLORS => {
+  const theme = useAppTheme();
+  return theme.isDark ? EXCEL_COLORS_DARK : EXCEL_COLORS;
+};
+
 export const GRID_DIMENSIONS = {
   dateColWidth: 96,
   cardColWidth: 98,

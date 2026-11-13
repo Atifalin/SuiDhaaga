@@ -16,14 +16,16 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 
-import { AppTheme } from '@/src/constants/theme';
+import { AppTheme, CHART_COLORS } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
 import { useTransactionsStore } from '@/src/store/transactions';
+import { useAccountsStore } from '@/src/store/accounts';
 import { useCardsStore } from '@/src/store/cards';
 import { useSettingsStore } from '@/src/store/settings';
 import { useStatementsStore } from '@/src/store/statements';
 import { useCategoriesStore } from '@/src/store/categories';
 import { UpcomingBills } from '@/src/components/dashboard/UpcomingBills';
+import { GlassCard, Chip, SegmentedControl, Badge, AmountText, EmptyState } from '@/src/components/ui';
 import { IconUser, IconReceipt } from '@/src/components/common/Icons';
 import { DateRangePreset } from '@/src/types';
 
@@ -46,6 +48,7 @@ export default function DashboardScreen() {
   const [overviewMode, setOverviewMode] = useState<OverviewMode>('category');
   const [selectedCardFilter, setSelectedCardFilter] = useState<string>('all');
   const [refreshing, setRefreshing] = useState(false);
+  const [scope, setScope] = useState<'cards' | 'accounts' | 'all'>('cards');
 
   const refreshAllData = useCallback(async (isPullToRefresh = false) => {
     if (isPullToRefresh) {
@@ -62,7 +65,8 @@ export default function DashboardScreen() {
         useCategoriesStore.getState().loadCategories(),
         useStatementsStore.getState().loadStatements(),
         useTransactionsStore.getState().loadTransactions(),
-        useTransactionsStore.getState().loadSummary(),
+        useTransactionsStore.getState().loadSummary(undefined, undefined, undefined, scope),
+        useAccountsStore.getState().loadAll(),
       ]);
     } catch (e) {
       console.error('Failed to refresh dashboard data:', e);
@@ -85,13 +89,13 @@ export default function DashboardScreen() {
     const loadTxData = async () => {
       try {
         await useTransactionsStore.getState().loadTransactions();
-        await useTransactionsStore.getState().loadSummary();
+        await useTransactionsStore.getState().loadSummary(undefined, undefined, undefined, scope);
       } catch (e) {
         console.error('Dashboard tx load error:', e);
       }
     };
     loadTxData();
-  }, [filters]);
+  }, [filters, scope]);
 
   const currency = settings.currency || '₹';
 
@@ -213,7 +217,7 @@ export default function DashboardScreen() {
     } else if (overviewMode === 'card') {
       // By Card
       if (!groupedCardBreakdown || groupedCardBreakdown.length === 0) return [];
-      const colors = ['#6366F1', '#EC4899', '#10B981', '#F59E0B', '#8B5CF6', '#3B82F6', '#EF4444'];
+      const colors = CHART_COLORS;
       return groupedCardBreakdown.map((group, idx) => ({
         value: group.combinedTotal,
         color: group.primaryCard?.appearance?.gradientStart || colors[idx % colors.length],
@@ -226,10 +230,10 @@ export default function DashboardScreen() {
       if (acche === 0 && faltu === 0) return [];
       const data = [];
       if (acche > 0) {
-        data.push({ value: acche, color: '#10B981', text: '🟢' });
+        data.push({ value: acche, color: theme.colors.secondary, text: 'Acche' });
       }
       if (faltu > 0) {
-        data.push({ value: faltu, color: '#EF4444', text: '🔴' });
+        data.push({ value: faltu, color: theme.colors.danger, text: 'Faltu' });
       }
       return data;
     }
@@ -272,7 +276,7 @@ export default function DashboardScreen() {
       result.push({
         value: roundedTotal,
         label: monthLabels[idx],
-        frontColor: idx === monthLabels.length - 1 ? theme.colors.primary : theme.isDark ? '#374151' : '#E5E7EB',
+        frontColor: idx === monthLabels.length - 1 ? theme.colors.primary : theme.isDark ? theme.colors.glassStrong : theme.colors.glassStrong,
         topLabelComponent: roundedTotal > 0 ? () => (
           <View style={{ alignItems: 'center', marginBottom: 4, width: 36, marginLeft: -6 }}>
             <Text style={{ fontSize: 9, fontWeight: '700', color: theme.colors.text }}>
@@ -297,20 +301,34 @@ export default function DashboardScreen() {
     { key: 'this_year', label: 'This Year' },
   ];
 
-  // Activity stats for selected period
+  // Activity stats for selected period — counts card transactions plus
+  // account spends when the scope includes accounts
+  const accountEntries = useAccountsStore((s) => s.entries);
   const activityStats = useMemo(() => {
-    if (!transactions || transactions.length === 0) {
-      return { count: 0, total: 0, highest: 0, avg: 0, topRecent: [] };
-    }
-    const filtered = transactions.filter(
+    const txFiltered = (transactions || []).filter(
       (t) => !t.isDeleted && (selectedCardFilter === 'all' || t.cardId === selectedCardFilter)
     );
-    const total = filtered.reduce((sum, t) => sum + t.amount, 0);
-    const highest = filtered.reduce((max, t) => Math.max(max, t.amount), 0);
-    const avg = filtered.length > 0 ? Math.round(total / filtered.length) : 0;
-    const topRecent = filtered.slice(0, 5);
-    return { count: filtered.length, total, highest, avg, topRecent };
-  }, [transactions, selectedCardFilter]);
+    const start = filters.dateRange.startDate;
+    const end = filters.dateRange.endDate;
+    const accFiltered = scope === 'cards'
+      ? []
+      : accountEntries.filter(
+          (e) => !e.isDeleted && e.kind === 'spend' && e.entryDate >= start && e.entryDate <= end
+        );
+    const cardCount = scope === 'accounts' ? 0 : txFiltered.length;
+    const count = cardCount + accFiltered.length;
+    if (count === 0) return { count: 0, total: 0, highest: 0, avg: 0, topRecent: [] as typeof txFiltered };
+    const txTotal = scope === 'accounts' ? 0 : txFiltered.reduce((sum, t) => sum + t.amount, 0);
+    const accTotal = accFiltered.reduce((sum, e) => sum + e.amount, 0);
+    const total = txTotal + accTotal;
+    const highest = Math.max(
+      txFiltered.reduce((max, t) => Math.max(max, t.amount), 0),
+      accFiltered.reduce((max, e) => Math.max(max, e.amount), 0)
+    );
+    const avg = Math.round(total / count);
+    const topRecent = scope === 'accounts' ? [] : txFiltered.slice(0, 5);
+    return { count, total, highest, avg, topRecent };
+  }, [transactions, selectedCardFilter, accountEntries, scope, filters.dateRange]);
 
   const formatTxRelativeDate = (dateStr: string) => {
     const today = new Date();
@@ -355,8 +373,36 @@ export default function DashboardScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Compact Upcoming Bills Table */}
-        <UpcomingBills />
+        {/* Hero total */}
+        <GlassCard style={{ marginHorizontal: theme.spacing['2xl'], marginBottom: theme.spacing.lg }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <View>
+              <Text style={styles.heroLabel}>Total spent</Text>
+              <AmountText amount={summary?.totalSpent || 0} size="xl" />
+            </View>
+            <Badge label={`${activityStats.count} transactions`} tone="neutral" />
+          </View>
+          <View style={styles.heroSplitBar}>
+            <View style={[styles.heroSplitAcche, { flex: Math.max(0.01, (summary?.accheTotal || 0) / ((summary?.totalSpent || 1))) }]} />
+            <View style={[styles.heroSplitFaltu, { flex: Math.max(0.01, (summary?.faltuTotal || 0) / ((summary?.totalSpent || 1))) }]} />
+          </View>
+        </GlassCard>
+
+        {/* Scope: Cards | Cash & Bank | All */}
+        <View style={{ marginHorizontal: theme.spacing['2xl'], marginBottom: theme.spacing.lg }}>
+          <SegmentedControl
+            options={[
+              { label: 'Cards', value: 'cards' },
+              { label: 'Cash & Bank', value: 'accounts' },
+              { label: 'All', value: 'all' },
+            ]}
+            value={scope}
+            onChange={(v) => setScope(v as 'cards' | 'accounts' | 'all')}
+          />
+        </View>
+
+        {/* Compact Upcoming Bills Table — cards only */}
+        {scope !== 'accounts' && <UpcomingBills />}
 
         {/* Period Filter Bar */}
         <View style={styles.filterSection}>
@@ -365,85 +411,50 @@ export default function DashboardScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.filterScrollContent}
           >
-            {presets.map((p) => {
-              const isActive = filters.dateRange.preset === p.key;
-              return (
-                <TouchableOpacity
-                  key={p.key}
-                  style={[styles.filterChip, isActive && styles.filterChipActive]}
-                  onPress={() => handleSelectPreset(p.key)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
-                    {p.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+            {presets.map((p) => (
+              <Chip
+                key={p.key}
+                label={p.label}
+                selected={filters.dateRange.preset === p.key}
+                onPress={() => handleSelectPreset(p.key)}
+                style={{ marginRight: theme.spacing.sm }}
+              />
+            ))}
           </ScrollView>
         </View>
 
         {/* Optional Card Filter Pill Row */}
-        {cards.length > 1 && (
+        {scope !== 'accounts' && cards.length > 1 && (
           <View style={styles.cardFilterSection}>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.cardFilterScrollContent}
             >
-              <TouchableOpacity
-                style={[
-                  styles.cardPill,
-                  selectedCardFilter === 'all' && styles.cardPillActive,
-                ]}
+              <Chip
+                label="All Cards"
+                selected={selectedCardFilter === 'all'}
                 onPress={() => handleSelectCardFilter('all')}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.cardPillText,
-                    selectedCardFilter === 'all' && styles.cardPillTextActive,
-                  ]}
-                >
-                  All Cards
-                </Text>
-              </TouchableOpacity>
-
+                style={{ marginRight: theme.spacing.sm }}
+              />
               {cards
                 .filter((c) => c.isPrimary || c.billedSeparately)
-                .map((card) => {
-                  const isSelected = selectedCardFilter === card.id;
-                  return (
-                    <TouchableOpacity
-                      key={card.id}
-                      style={[styles.cardPill, isSelected && styles.cardPillActive]}
-                      onPress={() => handleSelectCardFilter(card.id)}
-                      activeOpacity={0.8}
-                    >
-                      <View
-                        style={[
-                          styles.cardPillDot,
-                          { backgroundColor: card.appearance?.gradientStart || theme.colors.primary },
-                        ]}
-                      />
-                      <Text
-                        style={[
-                          styles.cardPillText,
-                          isSelected && styles.cardPillTextActive,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {card.bankName} {card.cardName}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                .map((card) => (
+                  <Chip
+                    key={card.id}
+                    label={`${card.bankName} ${card.cardName}`}
+                    selected={selectedCardFilter === card.id}
+                    onPress={() => handleSelectCardFilter(card.id)}
+                    style={{ marginRight: theme.spacing.sm }}
+                  />
+                ))}
             </ScrollView>
           </View>
         )}
 
         {/* Card Totals Table */}
-        <View style={styles.cardTotalsCard}>
+        {scope !== 'accounts' && (
+        <GlassCard style={{ marginHorizontal: theme.spacing['2xl'], marginBottom: theme.spacing.lg }}>
           <View style={styles.cardTotalsHeader}>
             <Text style={styles.sectionTitle}>Card Spending</Text>
             <Text style={styles.cardTotalsTotalAmount}>
@@ -483,7 +494,7 @@ export default function DashboardScreen() {
                               {
                                 width: `${Math.min(percent, 100)}%`,
                                 backgroundColor:
-                                  group.primaryCard?.appearance?.gradientStart || theme.colors.primary,
+                                  percent > 100 ? theme.colors.danger : theme.colors.primary,
                               },
                             ]}
                           />
@@ -539,10 +550,11 @@ export default function DashboardScreen() {
               <Text style={styles.emptyText}>No spending recorded in this period</Text>
             )}
           </View>
-        </View>
+        </GlassCard>
+        )}
 
         {/* Spending Overview Card with Functional Category/Card/Nature Toggle */}
-        <View style={styles.overviewCard}>
+        <GlassCard style={{ marginHorizontal: theme.spacing['2xl'], marginBottom: theme.spacing.lg }}>
           <View style={styles.overviewHeader}>
             <View>
               <Text style={styles.sectionTitle}>Spending Breakdown</Text>
@@ -554,68 +566,18 @@ export default function DashboardScreen() {
                   : 'Acche vs Faltu'}
               </Text>
             </View>
-
-            {/* Functional Toggle Buttons */}
-            <View style={styles.toggleContainer}>
-              <TouchableOpacity
-                style={[
-                  styles.toggleBtn,
-                  overviewMode === 'category' && styles.toggleBtnActive,
-                ]}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setOverviewMode('category');
-                }}
-              >
-                <Text
-                  style={[
-                    styles.toggleBtnText,
-                    overviewMode === 'category' && styles.toggleBtnTextActive,
-                  ]}
-                >
-                  Category
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.toggleBtn,
-                  overviewMode === 'card' && styles.toggleBtnActive,
-                ]}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setOverviewMode('card');
-                }}
-              >
-                <Text
-                  style={[
-                    styles.toggleBtnText,
-                    overviewMode === 'card' && styles.toggleBtnTextActive,
-                  ]}
-                >
-                  Card
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.toggleBtn,
-                  overviewMode === 'nature' && styles.toggleBtnActive,
-                ]}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setOverviewMode('nature');
-                }}
-              >
-                <Text
-                  style={[
-                    styles.toggleBtnText,
-                    overviewMode === 'nature' && styles.toggleBtnTextActive,
-                  ]}
-                >
-                  Acche/Faltu
-                </Text>
-              </TouchableOpacity>
-            </View>
           </View>
+
+          <SegmentedControl
+            options={[
+              { label: 'Category', value: 'category' },
+              { label: 'Card', value: 'card' },
+              { label: 'Nature', value: 'nature' },
+            ]}
+            value={overviewMode}
+            onChange={(v) => setOverviewMode(v as OverviewMode)}
+            style={{ marginBottom: theme.spacing.lg }}
+          />
 
           <View style={styles.overviewContent}>
             {/* Donut Chart */}
@@ -707,12 +669,12 @@ export default function DashboardScreen() {
                   <View style={{ gap: 8 }}>
                     <View style={styles.legendRow}>
                       <View style={styles.legendLeft}>
-                        <Text style={{ fontSize: 12, marginRight: 5 }}>🟢</Text>
+                        <View style={[styles.legendDot, { backgroundColor: theme.colors.secondary }]} />
                         <Text style={styles.legendName} numberOfLines={1}>
                           Acche Kharch
                         </Text>
                       </View>
-                      <Text style={[styles.legendAmount, { color: '#10B981', fontWeight: '700' }]}>
+                      <Text style={[styles.legendAmount, { color: theme.colors.secondary, fontWeight: '700' }]}>
                         {currency}
                         {(summary?.accheTotal || 0).toLocaleString()} (
                         {Math.round(((summary?.accheTotal || 0) / (summary?.totalSpent || 1)) * 100)}%)
@@ -721,12 +683,12 @@ export default function DashboardScreen() {
 
                     <View style={styles.legendRow}>
                       <View style={styles.legendLeft}>
-                        <Text style={{ fontSize: 12, marginRight: 5 }}>🔴</Text>
+                        <View style={[styles.legendDot, { backgroundColor: theme.colors.danger }]} />
                         <Text style={styles.legendName} numberOfLines={1}>
                           Faltu Kharch
                         </Text>
                       </View>
-                      <Text style={[styles.legendAmount, { color: '#EF4444', fontWeight: '700' }]}>
+                      <Text style={[styles.legendAmount, { color: theme.colors.danger, fontWeight: '700' }]}>
                         {currency}
                         {(summary?.faltuTotal || 0).toLocaleString()} (
                         {Math.round(((summary?.faltuTotal || 0) / (summary?.totalSpent || 1)) * 100)}%)
@@ -739,10 +701,10 @@ export default function DashboardScreen() {
               )}
             </View>
           </View>
-        </View>
+        </GlassCard>
 
         {/* Dedicated Acche vs Faltu Overview Card */}
-        <View style={styles.chartCard}>
+        <GlassCard style={{ marginHorizontal: theme.spacing['2xl'], marginBottom: theme.spacing.lg }}>
           <View style={styles.chartCardHeader}>
             <View>
               <Text style={styles.sectionTitle}>Acche vs Faltu</Text>
@@ -781,10 +743,10 @@ export default function DashboardScreen() {
           <View style={styles.natureMetricsRow}>
             <View style={styles.natureMetricCol}>
               <View style={styles.natureMetricLabelRow}>
-                <View style={[styles.natureDotIndicator, { backgroundColor: '#10B981' }]} />
+                <View style={[styles.natureDotIndicator, { backgroundColor: theme.colors.secondary }]} />
                 <Text style={styles.natureMetricLabel}>Acche Kharch</Text>
               </View>
-              <Text style={[styles.natureMetricVal, { color: '#10B981' }]}>
+              <Text style={[styles.natureMetricVal, { color: theme.colors.secondary }]}>
                 {currency}{(summary?.accheTotal || 0).toLocaleString()}
               </Text>
               <Text style={styles.natureMetricPct}>
@@ -798,10 +760,10 @@ export default function DashboardScreen() {
 
             <View style={styles.natureMetricCol}>
               <View style={styles.natureMetricLabelRow}>
-                <View style={[styles.natureDotIndicator, { backgroundColor: '#EF4444' }]} />
+                <View style={[styles.natureDotIndicator, { backgroundColor: theme.colors.danger }]} />
                 <Text style={styles.natureMetricLabel}>Faltu Kharch</Text>
               </View>
-              <Text style={[styles.natureMetricVal, { color: '#EF4444' }]}>
+              <Text style={[styles.natureMetricVal, { color: theme.colors.danger }]}>
                 {currency}{(summary?.faltuTotal || 0).toLocaleString()}
               </Text>
               <Text style={styles.natureMetricPct}>
@@ -811,10 +773,10 @@ export default function DashboardScreen() {
               </Text>
             </View>
           </View>
-        </View>
+        </GlassCard>
 
         {/* 6-Month Spending Trend Bar Chart */}
-        <View style={styles.chartCard}>
+        <GlassCard style={{ marginHorizontal: theme.spacing['2xl'], marginBottom: theme.spacing.lg }}>
           <View style={styles.chartCardHeader}>
             <View>
               <Text style={styles.sectionTitle}>6-Month Trend</Text>
@@ -848,10 +810,10 @@ export default function DashboardScreen() {
               <Text style={styles.emptyText}>No trend data available</Text>
             </View>
           )}
-        </View>
+        </GlassCard>
 
         {/* Analytical Activity Feed */}
-        <View style={styles.recentSection}>
+        <GlassCard style={{ marginHorizontal: theme.spacing['2xl'], marginBottom: theme.spacing.lg }}>
           <View style={styles.recentHeader}>
             <View style={styles.recentTitleRow}>
               <Text style={styles.sectionTitle}>Recent Activity</Text>
@@ -925,7 +887,7 @@ export default function DashboardScreen() {
                         {
                           backgroundColor: category?.color
                             ? category.color + '1A'
-                            : 'rgba(99, 102, 241, 0.1)',
+                            : theme.colors.accentSoft,
                         },
                       ]}
                     >
@@ -986,7 +948,7 @@ export default function DashboardScreen() {
               </View>
             )}
           </View>
-        </View>
+        </GlassCard>
       </ScrollView>
     </View>
   );
@@ -1011,7 +973,29 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
   return StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: theme.colors.background,
+      backgroundColor: 'transparent',
+    },
+    heroLabel: {
+      fontSize: theme.typography.sizes.sm,
+      color: theme.colors.textSecondary,
+      fontFamily: theme.fonts.medium,
+      marginBottom: 4,
+    },
+    heroSplitBar: {
+      flexDirection: 'row',
+      height: 6,
+      borderRadius: 3,
+      overflow: 'hidden',
+      marginTop: theme.spacing.lg,
+      gap: 2,
+    },
+    heroSplitAcche: {
+      backgroundColor: theme.colors.secondary,
+      borderRadius: 3,
+    },
+    heroSplitFaltu: {
+      backgroundColor: theme.colors.danger,
+      borderRadius: 3,
     },
     scrollView: {
       flex: 1,
@@ -1028,6 +1012,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       marginBottom: theme.spacing.md,
     },
     title: {
+      fontFamily: theme.fonts.bold,
       fontSize: theme.typography.sizes['2xl'],
       fontWeight: theme.typography.weights.bold as '700',
       color: theme.colors.text,
@@ -1041,7 +1026,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       width: 38,
       height: 38,
       borderRadius: 19,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderWidth: 1,
       borderColor: theme.colors.border,
       alignItems: 'center',
@@ -1055,7 +1040,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       gap: theme.spacing.sm,
     },
     filterChip: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderWidth: 1,
       borderColor: theme.colors.border,
       paddingVertical: 7,
@@ -1084,7 +1069,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     cardPill: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderWidth: 1,
       borderColor: theme.colors.border,
       paddingVertical: 5,
@@ -1093,7 +1078,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       gap: 6,
     },
     cardPillActive: {
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderColor: theme.colors.primary,
     },
     cardPillDot: {
@@ -1118,7 +1103,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       letterSpacing: 0.5,
     },
     cardTotalsCard: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       marginHorizontal: theme.spacing['2xl'],
       borderRadius: theme.radii.xl,
       padding: theme.spacing.xl,
@@ -1166,7 +1151,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     },
     progressBarBg: {
       height: 4,
-      backgroundColor: theme.isDark ? '#374151' : '#E5E7EB',
+      backgroundColor: theme.isDark ? theme.colors.glassStrong : theme.colors.glassStrong,
       borderRadius: 2,
       overflow: 'hidden',
       marginTop: 2,
@@ -1196,7 +1181,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       color: theme.colors.textSecondary,
     },
     overviewCard: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       marginHorizontal: theme.spacing['2xl'],
       borderRadius: theme.radii.xl,
       padding: theme.spacing.xl,
@@ -1300,7 +1285,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       color: theme.colors.text,
     },
     chartCard: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       marginHorizontal: theme.spacing['2xl'],
       borderRadius: theme.radii.xl,
       padding: theme.spacing.xl,
@@ -1342,7 +1327,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       gap: theme.spacing.sm,
     },
     activityBadge: {
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderRadius: theme.radii.full,
       paddingHorizontal: 7,
       paddingVertical: 2,
@@ -1361,7 +1346,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-around',
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.lg,
       paddingVertical: theme.spacing.md,
       paddingHorizontal: theme.spacing.sm,
@@ -1392,7 +1377,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       backgroundColor: theme.colors.border,
     },
     recentList: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.xl,
       paddingHorizontal: theme.spacing.lg,
       borderWidth: 1,
@@ -1442,7 +1427,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.06)' : '#F3F4F6',
+      backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.06)' : theme.colors.glass,
       borderRadius: 4,
       paddingHorizontal: 5,
       paddingVertical: 1,
@@ -1472,17 +1457,17 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       fontWeight: '500',
     },
     natureRatioBadge: {
-      backgroundColor: theme.isDark ? 'rgba(16, 185, 129, 0.18)' : '#ECFDF5',
+      backgroundColor: theme.isDark ? theme.colors.positiveSoft : theme.colors.positiveSoft,
       paddingHorizontal: 8,
       paddingVertical: 3,
       borderRadius: theme.radii.full,
       borderWidth: 1,
-      borderColor: theme.isDark ? 'rgba(16, 185, 129, 0.35)' : '#A7F3D0',
+      borderColor: theme.isDark ? theme.colors.positiveSoft : theme.colors.positiveSoft,
     },
     natureRatioText: {
       fontSize: 11,
       fontWeight: '700',
-      color: '#10B981',
+      color: theme.colors.secondary,
     },
     natureSplitBarContainer: {
       height: 10,
@@ -1494,11 +1479,11 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       gap: 2,
     },
     natureSplitBarAcche: {
-      backgroundColor: '#10B981',
+      backgroundColor: theme.colors.secondary,
       borderRadius: 4,
     },
     natureSplitBarFaltu: {
-      backgroundColor: '#EF4444',
+      backgroundColor: theme.colors.danger,
       borderRadius: 4,
     },
     natureMetricsRow: {

@@ -14,6 +14,7 @@ import { Stack, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
+import { ScreenHeader } from '@/src/components/ui';
 import * as Haptics from 'expo-haptics';
 
 import { AppTheme } from '@/src/constants/theme';
@@ -24,6 +25,8 @@ import { useCardsStore } from '@/src/store/cards';
 import { useStatementsStore } from '@/src/store/statements';
 import { useSettingsStore } from '@/src/store/settings';
 import { TransactionRow } from '@/src/components/transactions/TransactionRow';
+import { Chip, GlassCard, SegmentedControl, Badge, AmountText, EmptyState } from '@/src/components/ui';
+import { IconSearch, IconX } from '@/src/components/common/Icons';
 import { Transaction, Card, BillingStatement } from '@/src/types';
 import { getDatabase } from '@/src/database/database';
 import { getAllTransactionsNonDeleted } from '@/src/database/queries/transactions';
@@ -424,51 +427,57 @@ export default function TransactionHistoryScreen() {
 
   const addonSubtitle = activeStatementCard ? getAddonSubtitle(activeStatementCard.id) : null;
 
+  const dayGroups = useMemo(() => {
+    const groups: { date: string; total: number; items: typeof currentList }[] = [];
+    for (const t of currentList) {
+      const d = t.transactionDate.slice(0, 10);
+      const last = groups[groups.length - 1];
+      if (last && last.date === d) {
+        last.items.push(t);
+        last.total += t.amount;
+      } else {
+        groups.push({ date: d, total: t.amount, items: [t] });
+      }
+    }
+    return groups;
+  }, [currentList]);
+
+  const formatDayHeader = (dateStr: string) => {
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+    const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+    const yesterdayStr = yesterday.toISOString().split('T')[0];
+    if (dateStr === todayStr) return 'Today';
+    if (dateStr === yesterdayStr) return 'Yesterday';
+    return new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', {
+      weekday: 'short', month: 'short', day: 'numeric',
+    });
+  };
+
+  const getCardLabel = (cardId?: string) => {
+    const c = cards.find((x) => x.id === cardId);
+    return c ? `••${c.lastFourDigits}` : undefined;
+  };
+
   return (
     <View style={styles.container}>
-      <Stack.Screen
-        options={{
-          title: 'Transaction History',
-          headerStyle: { backgroundColor: theme.colors.surface },
-          headerTintColor: theme.colors.text,
-          headerShadowVisible: false,
-        }}
-      />
+      <ScreenHeader title="History" />
 
       {/* Top Controls: Mode Switcher & Search Bar */}
       <View style={styles.topSection}>
-        {/* View Mode Toggle Pill */}
-        <View style={styles.modeToggleContainer}>
-          <TouchableOpacity
-            style={[styles.modeTab, viewMode === 'calendar' && styles.modeTabActive]}
-            onPress={() => {
-              Haptics.selectionAsync();
-              setViewMode('calendar');
-            }}
-            activeOpacity={0.8}
-          >
-            <Text style={[styles.modeTabText, viewMode === 'calendar' && styles.modeTabTextActive]}>
-              📅 Calendar Month
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.modeTab, viewMode === 'statement' && styles.modeTabActive]}
-            onPress={() => {
-              Haptics.selectionAsync();
-              setViewMode('statement');
-            }}
-            activeOpacity={0.8}
-          >
-            <Text style={[styles.modeTabText, viewMode === 'statement' && styles.modeTabTextActive]}>
-              📑 Statement Period
-            </Text>
-          </TouchableOpacity>
-        </View>
+        <SegmentedControl
+          options={[
+            { label: 'Calendar Month', value: 'calendar' },
+            { label: 'Statement Period', value: 'statement' },
+          ]}
+          value={viewMode}
+          onChange={(v) => setViewMode(v as ViewMode)}
+          style={{ marginBottom: theme.spacing.md }}
+        />
 
         {/* Search Bar */}
         <View style={styles.searchBarContainer}>
-          <Text style={styles.searchIcon}>🔍</Text>
+          <IconSearch size={18} color={theme.colors.textTertiary} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search merchant, notes, category..."
@@ -484,7 +493,7 @@ export default function TransactionHistoryScreen() {
               onPress={() => setSearchQuery('')}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Text style={styles.clearSearchText}>✕</Text>
+              <IconX size={14} color={theme.colors.textTertiary} />
             </TouchableOpacity>
           )}
         </View>
@@ -545,57 +554,21 @@ export default function TransactionHistoryScreen() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.cardFilterScrollContent}
               >
-                <TouchableOpacity
-                  style={[
-                    styles.cardFilterPill,
-                    selectedCardId === 'all' && styles.cardFilterPillActive,
-                  ]}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setSelectedCardId('all');
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Text
-                    style={[
-                      styles.cardFilterPillText,
-                      selectedCardId === 'all' && styles.cardFilterPillTextActive,
-                    ]}
-                  >
-                    All Cards
-                  </Text>
-                </TouchableOpacity>
-
-                {cards.map((card) => {
-                  const isSelected = selectedCardId === card.id;
-                  return (
-                    <TouchableOpacity
-                      key={card.id}
-                      style={[styles.cardFilterPill, isSelected && styles.cardFilterPillActive]}
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        setSelectedCardId(card.id);
-                      }}
-                      activeOpacity={0.8}
-                    >
-                      <LinearGradient
-                        colors={[card.appearance?.gradientStart, card.appearance?.gradientEnd]}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={styles.cardFilterDot}
-                      />
-                      <Text
-                        style={[
-                          styles.cardFilterPillText,
-                          isSelected && styles.cardFilterPillTextActive,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {card.cardName} (•••• {card.lastFourDigits})
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                <Chip
+                  label="All Cards"
+                  selected={selectedCardId === 'all'}
+                  onPress={() => setSelectedCardId('all')}
+                  style={{ marginRight: theme.spacing.sm }}
+                />
+                {cards.map((card) => (
+                  <Chip
+                    key={card.id}
+                    label={`${card.cardName} ••${card.lastFourDigits}`}
+                    selected={selectedCardId === card.id}
+                    onPress={() => setSelectedCardId(card.id)}
+                    style={{ marginRight: theme.spacing.sm }}
+                  />
+                ))}
               </ScrollView>
             </View>
           )}
@@ -697,7 +670,7 @@ export default function TransactionHistoryScreen() {
                     <View style={styles.cyclePillHeader}>
                       {cycle.isOpen ? (
                         <View style={styles.openCycleBadge}>
-                          <Text style={styles.openCycleBadgeText}>🟢 Open</Text>
+                          <Text style={styles.openCycleBadgeText}>Open</Text>
                         </View>
                       ) : (
                         <View
@@ -797,8 +770,8 @@ export default function TransactionHistoryScreen() {
 
       {/* Transaction List */}
       <FlatList
-        data={currentList}
-        keyExtractor={(item) => item.id}
+        data={dayGroups}
+        keyExtractor={(item) => item.date}
         contentContainerStyle={[
           styles.listContent,
           { paddingBottom: Math.max(insets.bottom + 32, theme.spacing['3xl']) },
@@ -812,32 +785,40 @@ export default function TransactionHistoryScreen() {
             colors={[theme.colors.primary]}
           />
         }
-        renderItem={({ item, index }) => (
-          <Animated.View entering={FadeInDown.delay(Math.min(index * 30, 300)).duration(350)}>
-            <TransactionRow
-              transaction={item}
-              category={getCategory(item.categoryId)}
-              currencySymbol={currencySymbol}
-              onPress={() => router.push(`/transactions/${item.id}`)}
-            />
-          </Animated.View>
+        renderItem={({ item: group }) => (
+          <GlassCard style={{ marginBottom: theme.spacing.lg, paddingTop: theme.spacing.lg }}>
+            <View style={styles.dayHeaderRow}>
+              <Text style={styles.dayHeaderText}>{formatDayHeader(group.date)}</Text>
+              <Text style={styles.dayHeaderTotal}>
+                {currencySymbol}{group.total.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+              </Text>
+            </View>
+            {group.items.map((t, idx) => (
+              <View key={t.id}>
+                {idx > 0 && <View style={styles.rowDivider} />}
+                <TransactionRow
+                  transaction={t}
+                  category={getCategory(t.categoryId)}
+                  currencySymbol={currencySymbol}
+                  cardLabel={getCardLabel(t.cardId)}
+                  onPress={() => router.push(`/transactions/${t.id}`)}
+                />
+              </View>
+            ))}
+          </GlassCard>
         )}
         ListEmptyComponent={() => (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyIcon}>📝</Text>
-            <Text style={styles.emptyTitle}>No transactions found</Text>
-            <Text style={styles.emptySubtitle}>
-              {searchQuery.trim()
-                ? `No matches for "${searchQuery}"`
-                : viewMode === 'calendar'
-                ? isAllTime
-                  ? 'No transactions recorded yet.'
-                  : `No transactions recorded for ${MONTH_NAMES[selectedMonth]} ${selectedYear}.`
-                : 'No transactions recorded in this statement period.'}
-            </Text>
-          </View>
+          <EmptyState
+            title="No transactions found"
+            subtitle={searchQuery.trim()
+              ? `No matches for "${searchQuery}"`
+              : viewMode === 'calendar'
+              ? isAllTime
+                ? 'No transactions recorded yet.'
+                : `No transactions recorded for ${MONTH_NAMES[selectedMonth]} ${selectedYear}.`
+              : 'No transactions recorded in this statement period.'}
+          />
         )}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
 
       {/* Month Picker Modal */}
@@ -915,10 +896,10 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: theme.colors.background,
+      backgroundColor: 'transparent',
     },
     topSection: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       paddingHorizontal: theme.spacing['2xl'],
       paddingTop: theme.spacing.md,
       paddingBottom: theme.spacing.sm,
@@ -928,7 +909,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
     },
     modeToggleContainer: {
       flexDirection: 'row',
-      backgroundColor: theme.isDark ? 'rgba(255,255,255,0.06)' : '#F1F5F9',
+      backgroundColor: theme.isDark ? 'rgba(255,255,255,0.06)' : theme.colors.glass,
       borderRadius: theme.radii.lg,
       padding: 3,
     },
@@ -940,7 +921,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
       borderRadius: theme.radii.md,
     },
     modeTabActive: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       ...theme.shadows.sm,
     },
     modeTabText: {
@@ -980,7 +961,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
       color: theme.colors.textTertiary,
     },
     filterControlsSection: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.border,
     },
@@ -1090,7 +1071,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
       alignItems: 'center',
       paddingHorizontal: theme.spacing['2xl'],
       paddingVertical: theme.spacing.sm,
-      backgroundColor: theme.isDark ? 'rgba(255,255,255,0.03)' : '#F8FAFC',
+      backgroundColor: theme.isDark ? 'rgba(255,255,255,0.03)' : theme.colors.glass,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.border,
     },
@@ -1127,7 +1108,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
     },
     statementCardPillActive: {
       borderColor: theme.colors.primary,
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.12)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
     },
     statementCardPillGradient: {
       width: 12,
@@ -1173,7 +1154,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
       gap: 3,
     },
     cyclePillActive: {
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderColor: theme.colors.primary,
     },
     cyclePillHeader: {
@@ -1181,7 +1162,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
       alignItems: 'center',
     },
     openCycleBadge: {
-      backgroundColor: theme.isDark ? 'rgba(16, 185, 129, 0.2)' : '#D1FAE5',
+      backgroundColor: theme.isDark ? theme.colors.positiveSoft : theme.colors.positiveSoft,
       paddingHorizontal: 5,
       paddingVertical: 1,
       borderRadius: 4,
@@ -1201,7 +1182,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
       fontWeight: '700',
     },
     statusPaidBadge: {
-      backgroundColor: theme.isDark ? 'rgba(16, 185, 129, 0.2)' : '#D1FAE5',
+      backgroundColor: theme.isDark ? theme.colors.positiveSoft : theme.colors.positiveSoft,
     },
     statusPaidText: {
       fontSize: 9,
@@ -1209,7 +1190,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
       color: theme.colors.secondary,
     },
     statusDueBadge: {
-      backgroundColor: theme.isDark ? 'rgba(245, 158, 11, 0.2)' : '#FEF3C7',
+      backgroundColor: theme.isDark ? theme.colors.warningSoft : theme.colors.warningSoft,
     },
     statusDueText: {
       fontSize: 9,
@@ -1226,7 +1207,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
       fontWeight: theme.typography.weights.bold as '700',
     },
     statementSummaryCard: {
-      backgroundColor: theme.isDark ? 'rgba(255,255,255,0.03)' : '#F8FAFC',
+      backgroundColor: theme.isDark ? 'rgba(255,255,255,0.03)' : theme.colors.glass,
       paddingHorizontal: theme.spacing['2xl'],
       paddingVertical: theme.spacing.sm,
       borderTopWidth: StyleSheet.hairlineWidth,
@@ -1264,12 +1245,12 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
       marginTop: 2,
     },
     statementLinkButton: {
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderRadius: theme.radii.full,
       paddingHorizontal: theme.spacing.md,
       paddingVertical: 6,
       borderWidth: 1,
-      borderColor: theme.isDark ? 'rgba(99, 102, 241, 0.4)' : '#C7D2FE',
+      borderColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
     },
     statementLinkButtonText: {
       fontSize: theme.typography.sizes.xs,
@@ -1291,6 +1272,28 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
     listContent: {
       paddingHorizontal: theme.spacing['2xl'],
       paddingTop: theme.spacing.md,
+    },
+    dayHeaderRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: theme.spacing.sm,
+    },
+    dayHeaderText: {
+      fontSize: theme.typography.sizes.sm,
+      fontFamily: theme.fonts.semibold,
+      color: theme.colors.textSecondary,
+    },
+    dayHeaderTotal: {
+      fontSize: theme.typography.sizes.sm,
+      fontFamily: theme.fonts.semibold,
+      color: theme.colors.text,
+      fontVariant: ['tabular-nums'],
+    },
+    rowDivider: {
+      height: 1,
+      backgroundColor: theme.colors.hairline,
+      marginLeft: 54,
     },
     separator: {
       height: 1,
@@ -1327,7 +1330,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
       padding: theme.spacing['2xl'],
     },
     modalContent: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.xl,
       width: '100%',
       maxHeight: '75%',
@@ -1368,7 +1371,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) =>
       borderBottomColor: theme.colors.border,
     },
     modalMonthRowActive: {
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderRadius: theme.radii.md,
     },
     modalMonthText: {

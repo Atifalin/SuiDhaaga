@@ -14,6 +14,7 @@ import { Stack, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Chip } from '@/src/components/ui';
 import * as Haptics from 'expo-haptics';
 
 import { AppTheme } from '@/src/constants/theme';
@@ -42,7 +43,7 @@ const getDueDateBadgeInfo = (
   if (paymentStatus === 'paid') {
     return {
       text: 'Paid ✓',
-      backgroundColor: theme.isDark ? 'rgba(16, 185, 129, 0.2)' : '#D1FAE5',
+      backgroundColor: theme.isDark ? theme.colors.positiveSoft : theme.colors.positiveSoft,
       textColor: theme.colors.secondary,
     };
   }
@@ -66,7 +67,7 @@ const getDueDateBadgeInfo = (
     const daysOverdue = Math.abs(diffDays);
     return {
       text: `Overdue by ${daysOverdue} ${daysOverdue === 1 ? 'day' : 'days'}`,
-      backgroundColor: theme.isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2',
+      backgroundColor: theme.isDark ? theme.colors.dangerSoft : theme.colors.dangerSoft,
       textColor: theme.colors.danger,
     };
   }
@@ -74,7 +75,7 @@ const getDueDateBadgeInfo = (
   if (diffDays === 0) {
     return {
       text: 'Due Today',
-      backgroundColor: theme.isDark ? 'rgba(245, 158, 11, 0.2)' : '#FEF3C7',
+      backgroundColor: theme.isDark ? theme.colors.warningSoft : theme.colors.warningSoft,
       textColor: theme.colors.warning,
     };
   }
@@ -82,14 +83,14 @@ const getDueDateBadgeInfo = (
   if (diffDays === 1) {
     return {
       text: 'Due Tomorrow',
-      backgroundColor: theme.isDark ? 'rgba(245, 158, 11, 0.2)' : '#FEF3C7',
+      backgroundColor: theme.isDark ? theme.colors.warningSoft : theme.colors.warningSoft,
       textColor: theme.colors.warning,
     };
   }
 
   return {
     text: `Due in ${diffDays} days`,
-    backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
+    backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
     textColor: theme.colors.primary,
   };
 };
@@ -374,44 +375,15 @@ export default function StatementsListScreen() {
             { key: 'unpaid', label: 'Unpaid / Due', count: statusCounts.unpaid },
             { key: 'paid', label: 'Paid', count: statusCounts.paid },
           ] as const
-        ).map((tab) => {
-          const isActive = statusFilter === tab.key;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              style={[styles.statusPill, isActive && styles.statusPillActive]}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setStatusFilter(tab.key);
-              }}
-              activeOpacity={0.7}
-            >
-              <Text
-                style={[
-                  styles.statusPillText,
-                  isActive && styles.statusPillTextActive,
-                ]}
-              >
-                {tab.label}
-              </Text>
-              <View
-                style={[
-                  styles.statusCountBadge,
-                  isActive && styles.statusCountBadgeActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.statusCountText,
-                    isActive && styles.statusCountTextActive,
-                  ]}
-                >
-                  {tab.count}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
+        ).map((tab) => (
+          <Chip
+            key={tab.key}
+            label={`${tab.label} ${tab.count}`}
+            selected={statusFilter === tab.key}
+            onPress={() => setStatusFilter(tab.key)}
+            style={{ marginRight: theme.spacing.sm }}
+          />
+        ))}
       </View>
 
       {/* Statements List */}
@@ -665,7 +637,7 @@ const getStyles = (theme: AppTheme) =>
       justifyContent: 'space-between',
       paddingHorizontal: theme.spacing['2xl'],
       paddingBottom: theme.spacing.md,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.border,
       ...theme.shadows.sm,
@@ -704,13 +676,13 @@ const getStyles = (theme: AppTheme) =>
     generateHeaderBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderRadius: theme.radii.full,
       paddingHorizontal: theme.spacing.md,
       paddingVertical: 7,
       gap: 4,
       borderWidth: 1,
-      borderColor: theme.isDark ? 'rgba(99, 102, 241, 0.3)' : '#C7D2FE',
+      borderColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
     },
     generateHeaderBtnDisabled: {
       opacity: 0.6,
@@ -724,7 +696,7 @@ const getStyles = (theme: AppTheme) =>
       color: theme.colors.primary,
     },
     cardFilterSection: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.border,
       paddingVertical: theme.spacing.sm,
@@ -764,7 +736,7 @@ const getStyles = (theme: AppTheme) =>
     },
     statusFilterRow: {
       flexDirection: 'row',
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       paddingHorizontal: theme.spacing['2xl'],
       paddingVertical: theme.spacing.md,
       gap: theme.spacing.sm,
@@ -785,7 +757,7 @@ const getStyles = (theme: AppTheme) =>
       gap: 6,
     },
     statusPillActive: {
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderColor: theme.colors.primary,
     },
     statusPillText: {
@@ -823,7 +795,7 @@ const getStyles = (theme: AppTheme) =>
       gap: theme.spacing.lg,
     },
     statementCard: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.xl,
       borderWidth: 1,
       borderColor: theme.colors.border,
@@ -860,7 +832,7 @@ const getStyles = (theme: AppTheme) =>
     },
     addonTag: {
       alignSelf: 'flex-start',
-      backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.06)' : '#F3F4F6',
+      backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.06)' : theme.colors.glass,
       borderRadius: theme.radii.sm,
       paddingHorizontal: 6,
       paddingVertical: 2,
@@ -933,7 +905,7 @@ const getStyles = (theme: AppTheme) =>
       color: theme.colors.warning,
     },
     paidInfoBanner: {
-      backgroundColor: theme.isDark ? 'rgba(16, 185, 129, 0.12)' : '#ECFDF5',
+      backgroundColor: theme.isDark ? theme.colors.positiveSoft : theme.colors.positiveSoft,
       borderRadius: theme.radii.sm,
       paddingVertical: 6,
       paddingHorizontal: theme.spacing.md,
@@ -945,7 +917,7 @@ const getStyles = (theme: AppTheme) =>
       color: theme.colors.secondary,
     },
     partialInfoBanner: {
-      backgroundColor: theme.isDark ? 'rgba(245, 158, 11, 0.12)' : '#FFFBEB',
+      backgroundColor: theme.colors.warningSoft,
       borderRadius: theme.radii.sm,
       paddingVertical: 6,
       paddingHorizontal: theme.spacing.md,
@@ -987,7 +959,7 @@ const getStyles = (theme: AppTheme) =>
       gap: theme.spacing.sm,
     },
     payActionButton: {
-      backgroundColor: theme.colors.primary,
+      backgroundColor: theme.colors.ink,
       borderRadius: theme.radii.md,
       paddingHorizontal: theme.spacing.lg,
       paddingVertical: 7,
@@ -995,12 +967,12 @@ const getStyles = (theme: AppTheme) =>
       justifyContent: 'center',
     },
     payActionButtonPaid: {
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.glass,
       borderWidth: 1,
       borderColor: theme.colors.border,
     },
     payActionButtonText: {
-      color: '#FFFFFF',
+      color: theme.colors.onInk,
       fontSize: theme.typography.sizes.xs,
       fontWeight: theme.typography.weights.semibold as '600',
     },
@@ -1072,7 +1044,7 @@ const getStyles = (theme: AppTheme) =>
     footerSyncBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.full,
       paddingHorizontal: theme.spacing.lg,
       paddingVertical: theme.spacing.md,

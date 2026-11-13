@@ -1,3 +1,4 @@
+import { logActivity } from '@/src/services/activityLog';
 import { create } from 'zustand';
 import { Card, Transaction, BillingStatement, PaymentStatus } from '@/src/types';
 import { getDatabase } from '@/src/database/database';

@@ -12,6 +12,8 @@ const mapDbToTransaction = (row: any): Transaction => ({
   receiptUri: row.receipt_uri || undefined,
   notes: row.notes || undefined,
   expenseNature: (row.expense_nature as 'acche' | 'faltu') || 'acche',
+  source: (row.source as Transaction['source']) || 'manual',
+  captureId: row.capture_id || undefined,
   isDeleted: row.is_deleted === 1,
   deletedAt: row.deleted_at || undefined,
   createdAt: row.created_at,
@@ -72,10 +74,11 @@ export const insertTransaction = async (db: SQLite.SQLiteDatabase, transaction: 
   const id = Crypto.randomUUID();
   const now = new Date().toISOString();
   const expenseNature = transaction.expenseNature || 'acche';
-  
+  const source = transaction.source || 'manual';
+
   await db.runAsync(
-    `INSERT INTO transactions (id, card_id, amount, particular, category_id, transaction_date, receipt_uri, notes, expense_nature, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO transactions (id, card_id, amount, particular, category_id, transaction_date, receipt_uri, notes, expense_nature, source, capture_id, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       transaction.cardId,
@@ -86,6 +89,8 @@ export const insertTransaction = async (db: SQLite.SQLiteDatabase, transaction: 
       transaction.receiptUri || null,
       transaction.notes || null,
       expenseNature,
+      source,
+      transaction.captureId || null,
       now,
       now
     ]

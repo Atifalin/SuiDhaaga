@@ -20,15 +20,19 @@ import { SheetAnalyticsView } from '@/src/components/sheet/SheetAnalyticsView';
 import { KeypadModal } from '@/src/components/sheet/KeypadModal';
 import { QuickAddModal } from '@/src/components/sheet/QuickAddModal';
 import { ManageCycleModal } from '@/src/components/sheet/ManageCycleModal';
+import { NewSheetSheet } from '@/src/components/sheet/NewSheetSheet';
+import { safeHapticImpact } from '@/src/utils/haptics';
 import { SheetCreditCard } from '@/src/types/sheet';
-import { EXCEL_COLORS } from '@/src/constants/excelTheme';
+import { EXCEL_COLORS, useExcelColors } from '@/src/constants/excelTheme';
 
 export { ErrorBoundary } from 'expo-router';
 
 export default function SheetScreen() {
+  const C = useExcelColors();
+  const styles = getStyles(C);
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const params = useLocalSearchParams<{ quickAdd?: string }>();
+  const params = useLocalSearchParams<{ quickAdd?: string; manage?: string }>();
 
   const {
     activeCycle,
@@ -53,6 +57,8 @@ export default function SheetScreen() {
   const [keypadVisible, setKeypadVisible] = useState(false);
   const [quickAddVisible, setQuickAddVisible] = useState(false);
   const [manageVisible, setManageVisible] = useState(false);
+  const [newSheetVisible, setNewSheetVisible] = useState(false);
+  const [createdToast, setCreatedToast] = useState('');
 
   // Keypad target state
   const [editingDate, setEditingDate] = useState<string>('');
@@ -84,7 +90,10 @@ export default function SheetScreen() {
     if (params.quickAdd === 'true' || params.quickAdd === '1') {
       setQuickAddVisible(true);
     }
-  }, [params.quickAdd]);
+    if (params.manage === 'true' || params.manage === '1') {
+      setManageVisible(true);
+    }
+  }, [params.quickAdd, params.manage]);
 
   const handleCellPress = (
     date: string,
@@ -125,7 +134,7 @@ export default function SheetScreen() {
   if (isLoading && !activeCycle) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={EXCEL_COLORS.primary} />
+        <ActivityIndicator size="large" color={C.primary} />
         <Text style={styles.loadingText}>Loading Baba's Sheet...</Text>
       </View>
     );
@@ -135,13 +144,19 @@ export default function SheetScreen() {
   if (sheetCards.length === 0 && !isLoading) {
     return (
       <View style={[styles.safeArea, { paddingTop: insets.top }]}>
-        <StatusBar backgroundColor={EXCEL_COLORS.topBarHeaderBg} barStyle="light-content" />
+        <StatusBar backgroundColor={C.topBarHeaderBg} barStyle="light-content" />
+        {!!createdToast && (
+          <View style={styles.toastBanner} pointerEvents="none">
+            <Text style={styles.toastBannerText}>{createdToast}</Text>
+          </View>
+        )}
         <SheetTopBar
           activeTab={activeTab}
           cycleName={activeCycle?.name || 'Active Cycle'}
           onTabChange={setActiveTab}
           onOpenQuickAdd={() => setQuickAddVisible(true)}
           onOpenManage={() => setManageVisible(true)}
+          onNewSheet={() => setNewSheetVisible(true)}
         />
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyIcon}>💳</Text>
@@ -163,15 +178,21 @@ export default function SheetScreen() {
 
   return (
     <View style={[styles.safeArea, { paddingTop: insets.top }]}>
-      <StatusBar backgroundColor={EXCEL_COLORS.topBarHeaderBg} barStyle="light-content" />
+      <StatusBar backgroundColor={C.topBarHeaderBg} barStyle="light-content" />
       <View style={styles.container}>
         {/* Excel Header Ribbon */}
+        {!!createdToast && (
+          <View style={styles.toastBanner} pointerEvents="none">
+            <Text style={styles.toastBannerText}>{createdToast}</Text>
+          </View>
+        )}
         <SheetTopBar
           activeTab={activeTab}
           cycleName={activeCycle?.name || 'Active Cycle'}
           onTabChange={setActiveTab}
           onOpenQuickAdd={() => setQuickAddVisible(true)}
           onOpenManage={() => setManageVisible(true)}
+          onNewSheet={() => setNewSheetVisible(true)}
         />
 
         {/* Content Body: Grid vs Analytics */}
@@ -214,6 +235,19 @@ export default function SheetScreen() {
           onClose={() => setQuickAddVisible(false)}
         />
 
+        <NewSheetSheet
+          visible={newSheetVisible}
+          cycles={cycles || []}
+          cards={cards}
+          onClose={() => setNewSheetVisible(false)}
+          onCreate={async (name, startDate, endDate) => {
+            await createCycle(name, startDate, endDate);
+            setNewSheetVisible(false);
+            setCreatedToast(`Sheet "${name || 'New sheet'}" created`);
+            setTimeout(() => setCreatedToast(''), 2600);
+          }}
+        />
+
         <ManageCycleModal
           visible={manageVisible}
           cycles={cycles || []}
@@ -231,10 +265,27 @@ export default function SheetScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (C: typeof EXCEL_COLORS) => StyleSheet.create({
+  toastBanner: {
+    position: 'absolute',
+    top: 110,
+    alignSelf: 'center',
+    zIndex: 50,
+    backgroundColor: '#0D5C30',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.25)',
+  },
+  toastBannerText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
   safeArea: {
     flex: 1,
-    backgroundColor: EXCEL_COLORS.topBarHeaderBg,
+    backgroundColor: C.topBarHeaderBg,
   },
   container: {
     flex: 1,
@@ -280,7 +331,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   addCardBtn: {
-    backgroundColor: EXCEL_COLORS.primary,
+    backgroundColor: C.primary,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 12,

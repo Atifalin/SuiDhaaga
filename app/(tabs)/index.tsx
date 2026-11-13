@@ -10,6 +10,8 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
 
@@ -20,6 +22,9 @@ import { useCardsStore } from '@/src/store/cards';
 import { useTransactionsStore } from '@/src/store/transactions';
 import { useCategoriesStore } from '@/src/store/categories';
 import { useStatementsStore } from '@/src/store/statements';
+import { useCapturesStore } from '@/src/store/captures';
+import { IconButton, SegmentedControl, GlassCard, EmptyState, AmountText, Badge } from '@/src/components/ui';
+import { IconDollar, IconFileText, IconInbox, IconPlus, IconScan, IconSheet } from '@/src/components/common/Icons';
 import { CreditCardCarousel } from '@/src/components/cards/CreditCardCarousel';
 import { TransactionRow } from '@/src/components/transactions/TransactionRow';
 import { IconCreditCard, IconReceipt, IconUser } from '@/src/components/common/Icons';
@@ -37,6 +42,7 @@ export default function HomeScreen() {
   const { transactions, loadTransactions } = useTransactionsStore();
   const { getCategory, loadCategories } = useCategoriesStore();
   const { loadStatements, getStatementBalanceForCard } = useStatementsStore();
+  const pendingCaptures = useCapturesStore((s) => s.pendingCount);
   const [greeting, setGreeting] = useState('');
   const [showAllTransactions, setShowAllTransactions] = useState(false);
   const [isSwitcherVisible, setIsSwitcherVisible] = useState(false);
@@ -57,6 +63,7 @@ export default function HomeScreen() {
         useTransactionsStore.getState().loadTransactions(),
         useCategoriesStore.getState().loadCategories(),
         useStatementsStore.getState().loadStatements(),
+        useCapturesStore.getState().loadCaptures(),
       ]);
     } catch (e) {
       console.error('Failed to refresh home data:', e);
@@ -146,6 +153,48 @@ export default function HomeScreen() {
     ? transactions 
     : transactions.filter(t => !selectedCard || t.cardId === selectedCard.id);
 
+  // ---- Ambient flair: month hero + sparkline + due-soon chips ----
+  const now = new Date();
+  const monthSpendAll = transactions.reduce((sum, t) => {
+    if (t.isDeleted) return sum;
+    const d = new Date(t.transactionDate);
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() ? sum + t.amount : sum;
+  }, 0);
+  const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastMonthSpend = transactions.reduce((sum, t) => {
+    if (t.isDeleted) return sum;
+    const d = new Date(t.transactionDate);
+    return d.getFullYear() === prevMonth.getFullYear() && d.getMonth() === prevMonth.getMonth() ? sum + t.amount : sum;
+  }, 0);
+  const monthDeltaPct = lastMonthSpend > 0 ? Math.round(((monthSpendAll - lastMonthSpend) / lastMonthSpend) * 100) : null;
+
+  const sparklineDays = Array.from({ length: 14 }, (_, i) => {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (13 - i));
+    const total = transactions.reduce((sum, t) => {
+      if (t.isDeleted) return sum;
+      const d = new Date(t.transactionDate);
+      return d.getFullYear() === day.getFullYear() && d.getMonth() === day.getMonth() && d.getDate() === day.getDate()
+        ? sum + t.amount
+        : sum;
+    }, 0);
+    return { total, isToday: i === 13 };
+  });
+  const sparkMax = Math.max(...sparklineDays.map((d) => d.total), 1);
+
+  const daysUntilDayOfMonth = (day?: number) => {
+    if (!day) return null;
+    let target = new Date(now.getFullYear(), now.getMonth(), day);
+    if (target < new Date(now.getFullYear(), now.getMonth(), now.getDate())) {
+      target = new Date(now.getFullYear(), now.getMonth() + 1, day);
+    }
+    return Math.round((target.getTime() - now.getTime()) / 86400000);
+  };
+  const dueSoon = cards
+    .filter((c) => c.isPrimary && c.dueDate)
+    .map((c) => ({ card: c, days: daysUntilDayOfMonth(c.dueDate)! }))
+    .sort((a, b) => a.days - b.days)
+    .slice(0, 3);
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -163,22 +212,44 @@ export default function HomeScreen() {
         }
       >
         {/* Header */}
-        <View style={styles.header}>
+        <Animated.View style={styles.header} entering={FadeInDown.duration(400)}>
           <View>
             <Text style={styles.greeting}>{greeting}</Text>
             <Text style={styles.userName}>{settings.userName || 'User'}</Text>
+            <Text style={styles.headerDateLine}>
+              {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}
+            </Text>
           </View>
-          <TouchableOpacity onPress={() => router.push('/settings')}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+            <IconButton icon={<IconInbox size={20} color={theme.colors.text} />} onPress={() => router.push('/captures')} badge={pendingCaptures} />
+            <TouchableOpacity onPress={() => router.push('/settings')}>
             <View style={styles.avatarContainer}>
               <Text style={styles.avatarText}>
                 {settings.userName ? settings.userName.charAt(0).toUpperCase() : 'U'}
               </Text>
             </View>
-          </TouchableOpacity>
-        </View>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
 
-        {/* Quick-Entry Widgets Strip */}
-        <View style={styles.quickWidgetsStrip}>
+        {pendingCaptures > 0 && (
+          <TouchableOpacity
+            style={styles.captureBanner}
+            onPress={() => {
+              safeHapticSelection();
+              router.push('/captures');
+            }}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.captureBannerText}>
+              {pendingCaptures} transaction{pendingCaptures === 1 ? '' : 's'} to review
+            </Text>
+            <Text style={styles.captureBannerChevron}>›</Text>
+          </TouchableOpacity>
+        )}
+
+                {/* Quick-Entry Widgets Strip */}
+        <Animated.View style={styles.quickWidgetsStrip} entering={FadeInDown.delay(80).duration(400)}>
           <TouchableOpacity
             style={styles.quickWidgetCard}
             onPress={() => {
@@ -187,36 +258,84 @@ export default function HomeScreen() {
             }}
             activeOpacity={0.8}
           >
-            <View style={[styles.quickWidgetIconBg, { backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.2)' : 'rgba(99, 102, 241, 0.1)' }]}>
-              <Text style={styles.quickWidgetEmoji}>⚡</Text>
+            <View style={[styles.quickWidgetIconBg, { backgroundColor: theme.colors.accentSoft, borderRadius: theme.radii.full }]}>
+              <IconPlus size={20} color={theme.colors.ink} />
             </View>
-            <View style={styles.quickWidgetTextCol}>
-              <Text style={styles.quickWidgetTitle}>Usual Add</Text>
-              <Text style={styles.quickWidgetSubtitle}>Full form & tags</Text>
-            </View>
-            <Text style={styles.quickWidgetChevron}>›</Text>
+            <Text style={styles.quickWidgetTitle}>Add</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.quickWidgetCard, styles.quickWidgetExcelCard]}
+            style={styles.quickWidgetCard}
+            onPress={() => {
+              safeHapticSelection();
+              router.push('/captures/scan');
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.quickWidgetIconBg, { backgroundColor: theme.colors.glass }]}>
+              <IconScan size={20} color={theme.colors.text} />
+            </View>
+            <Text style={styles.quickWidgetTitle}>Scan</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickWidgetCard}
+            onPress={() => {
+              safeHapticSelection();
+              router.push('/cash' as any);
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.quickWidgetIconBg, { backgroundColor: theme.colors.glass }]}>
+              <IconDollar size={20} color={theme.colors.text} />
+            </View>
+            <Text style={styles.quickWidgetTitle}>Cash</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickWidgetCard}
             onPress={() => {
               safeHapticSelection();
               router.push({ pathname: '/sheet', params: { quickAdd: 'true' } } as any);
             }}
             activeOpacity={0.8}
           >
-            <View style={[styles.quickWidgetIconBg, { backgroundColor: theme.isDark ? 'rgba(16, 124, 65, 0.25)' : 'rgba(16, 124, 65, 0.12)' }]}>
-              <Text style={styles.quickWidgetEmoji}>📊</Text>
+            <View style={[styles.quickWidgetIconBg, { backgroundColor: 'rgba(16, 124, 65, 0.12)' }]}>
+              <IconSheet size={20} color={"#107C41"} />
             </View>
-            <View style={styles.quickWidgetTextCol}>
-              <Text style={[styles.quickWidgetTitle, { color: '#107C41' }]}>Excel Add</Text>
-              <Text style={styles.quickWidgetSubtitle}>Dad's 3-sec entry</Text>
-            </View>
-            <Text style={[styles.quickWidgetChevron, { color: '#107C41' }]}>›</Text>
+            <Text style={[styles.quickWidgetTitle, { color: '#107C41' }]}>Excel</Text>
           </TouchableOpacity>
-        </View>
 
-        {/* Cards Section */}
+          <TouchableOpacity
+            style={styles.quickWidgetCard}
+            onPress={() => {
+              safeHapticSelection();
+              router.push('/transactions/history');
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.quickWidgetIconBg, { backgroundColor: theme.colors.glass }]}>
+              <IconReceipt size={20} color={theme.colors.text} />
+            </View>
+            <Text style={styles.quickWidgetTitle}>History</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickWidgetCard}
+            onPress={() => {
+              safeHapticSelection();
+              router.push('/settings/activity' as any);
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.quickWidgetIconBg, { backgroundColor: theme.colors.glass }]}>
+              <IconFileText size={20} color={theme.colors.text} />
+            </View>
+            <Text style={styles.quickWidgetTitle}>Log</Text>
+          </TouchableOpacity>
+        </Animated.View>
+
+{/* Cards Section */}
         <View style={styles.cardsSection}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleRow}>
@@ -238,6 +357,26 @@ export default function HomeScreen() {
 
           {cards.length > 0 ? (
             <>
+              <View style={{ position: 'relative' }}>
+                {selectedCard && (
+                  <Animated.View
+                    key={`${selectedCard.appearance?.gradientStart || 'p'}-${selectedCard.appearance?.gradientEnd || 'p'}`}
+                    entering={FadeInDown.duration(500)}
+                    style={styles.carouselGlow}
+                    pointerEvents="none"
+                  >
+                    <Svg width="100%" height="100%">
+                      <Defs>
+                        <RadialGradient id="cardGlow" cx="0.5" cy="0.5" r="0.5">
+                          <Stop offset="0" stopColor={selectedCard.appearance?.gradientStart || theme.colors.primary} stopOpacity={0.25} />
+                          <Stop offset="0.65" stopColor={selectedCard.appearance?.gradientEnd || selectedCard.appearance?.gradientStart || theme.colors.primary} stopOpacity={0.12} />
+                          <Stop offset="1" stopColor={selectedCard.appearance?.gradientEnd || theme.colors.primary} stopOpacity={0} />
+                        </RadialGradient>
+                      </Defs>
+                      <Rect x="0" y="0" width="100%" height="100%" fill="url(#cardGlow)" />
+                    </Svg>
+                  </Animated.View>
+                )}
               <CreditCardCarousel 
                 cards={cards} 
                 selectedIndex={selectedCardIndex}
@@ -245,6 +384,7 @@ export default function HomeScreen() {
                 onCardIndexChange={setSelectedCardIndex}
                 onCardPress={(card) => router.push(`/cards/${card.id}`)}
               />
+              </View>
 
               {/* Fast-Deck Quick Jump Strip */}
               {cards.length > 2 && (
@@ -374,7 +514,7 @@ export default function HomeScreen() {
                   <Text style={[styles.summaryItemValue, { color: theme.colors.warning }]}>
                     {formatDayOrdinal(effectiveDueDate)}
                   </Text>
-                  <View style={[styles.tagPill, { backgroundColor: 'rgba(245, 158, 11, 0.12)' }]}>
+                  <View style={[styles.tagPill, { backgroundColor: theme.colors.warningSoft }]}>
                     <Text style={[styles.tagPillText, { color: theme.colors.warning }]}>
                       {getDaysRemaining(effectiveDueDate)}
                     </Text>
@@ -392,7 +532,7 @@ export default function HomeScreen() {
                       maximumFractionDigits: 0,
                     })}
                   </Text>
-                  <View style={[styles.tagPill, { backgroundColor: currentStatementBalance > 0 ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.1)' }]}>
+                  <View style={[styles.tagPill, { backgroundColor: currentStatementBalance > 0 ? theme.colors.dangerSoft : theme.colors.positiveSoft }]}>
                     <Text style={[styles.tagPillText, { color: currentStatementBalance > 0 ? theme.colors.danger : theme.colors.secondary }]}>
                       {currentStatementBalance > 0 ? 'Bill Pending' : '✓ No Bill'}
                     </Text>
@@ -433,6 +573,71 @@ export default function HomeScreen() {
           </View>
         )}
 
+        {/* This Month hero: total across all cards + sparkline */}
+        <Animated.View entering={FadeInDown.delay(160).duration(400)} style={styles.monthHeroWrap}>
+          <GlassCard>
+            <View style={styles.monthHeroTop}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.monthHeroLabel}>This month</Text>
+                <AmountText amount={monthSpendAll} size="lg" />
+              </View>
+              {monthDeltaPct !== null && (
+                <Badge
+                  label={`${monthDeltaPct >= 0 ? '▲' : '▼'} ${Math.abs(monthDeltaPct)}% vs last month`}
+                  tone={monthDeltaPct > 0 ? 'danger' : monthDeltaPct < 0 ? 'positive' : 'neutral'}
+                />
+              )}
+            </View>
+            <View style={styles.sparkRow}>
+              {sparklineDays.map((d, i) => {
+                const ratio = d.total / sparkMax;
+                return (
+                  <View
+                    key={i}
+                    style={[
+                      styles.sparkBar,
+                      {
+                        height: 4 + ratio * 26,
+                        backgroundColor: d.isToday
+                          ? theme.colors.primary
+                          : theme.colors.ink,
+                        opacity: d.isToday ? 1 : 0.14 + ratio * 0.55,
+                      },
+                    ]}
+                  />
+                );
+              })}
+            </View>
+          </GlassCard>
+        </Animated.View>
+
+        {/* Due soon chips */}
+        {dueSoon.length > 0 && (
+          <View style={styles.dueSoonWrap}>
+            <Text style={styles.dueSoonLabel}>Due soon</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dueSoonRow}>
+              {dueSoon.map(({ card, days }) => (
+                <TouchableOpacity
+                  key={card.id}
+                  style={[
+                    styles.dueChip,
+                    {
+                      backgroundColor: days <= 5 ? theme.colors.warningSoft : theme.colors.glass,
+                      borderColor: theme.colors.glassBorder,
+                    },
+                  ]}
+                  onPress={() => router.push(`/cards/${card.id}`)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.dueChipText, { color: days <= 5 ? theme.colors.warning : theme.colors.textSecondary }]}>
+                    {card.bankName} {card.lastFourDigits ? `••${card.lastFourDigits}` : ''} · {days <= 0 ? 'today' : `in ${days}d`}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
         {/* Front-and-Center Add Transaction Action Button */}
         {cards.length > 0 && (
           <View style={styles.addTxCTAContainer}>
@@ -442,7 +647,7 @@ export default function HomeScreen() {
               activeOpacity={0.85}
             >
               <View style={styles.addTxIconCircle}>
-                <Text style={styles.addTxPlusIcon}>+</Text>
+                <IconPlus size={18} color={theme.colors.ink} strokeWidth={2} />
               </View>
               <View style={styles.addTxTextCol}>
                 <Text style={styles.addTxMainTitle}>Add New Transaction</Text>
@@ -464,36 +669,27 @@ export default function HomeScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Toggle for filtering */}
           {cards.length > 0 && transactions.length > 0 && (
-            <View style={styles.filterToggleRow}>
-              <TouchableOpacity 
-                style={[styles.filterChip, !showAllTransactions && styles.filterChipActive]}
-                onPress={() => setShowAllTransactions(false)}
-              >
-                <Text style={[styles.filterChipText, !showAllTransactions && styles.filterChipTextActive]}>
-                  {selectedCard?.cardName || 'Selected Card'}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={[styles.filterChip, showAllTransactions && styles.filterChipActive]}
-                onPress={() => setShowAllTransactions(true)}
-              >
-                <Text style={[styles.filterChipText, showAllTransactions && styles.filterChipTextActive]}>
-                  All Cards ({transactions.length})
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <SegmentedControl
+              options={[
+                { label: selectedCard?.cardName || 'Selected Card', value: 'card' },
+                { label: `All Cards (${transactions.length})`, value: 'all' },
+              ]}
+              value={showAllTransactions ? 'all' : 'card'}
+              onChange={(v) => setShowAllTransactions(v === 'all')}
+              style={{ marginHorizontal: theme.spacing['2xl'], marginBottom: theme.spacing.md }}
+            />
           )}
           
           {displayedTransactions.length > 0 ? (
-            <View style={styles.transactionList}>
+            <GlassCard style={{ marginHorizontal: theme.spacing['2xl'] }}>
               {displayedTransactions.slice(0, 5).map((t, index) => (
                 <View key={t.id}>
                   <TransactionRow
                     transaction={t}
                     category={getCategory(t.categoryId)}
                     currencySymbol={settings.currency}
+                    cardLabel={cards.find((c) => c.id === t.cardId) ? `••${cards.find((c) => c.id === t.cardId)!.lastFourDigits}` : undefined}
                     onPress={() => router.push(`/transactions/${t.id}`)}
                   />
                   {index < Math.min(displayedTransactions.length, 5) - 1 && (
@@ -501,14 +697,12 @@ export default function HomeScreen() {
                   )}
                 </View>
               ))}
-            </View>
+            </GlassCard>
           ) : (
-            <View style={styles.emptyTransactionsContainer}>
-              <IconReceipt size={32} color={theme.colors.textTertiary} />
-              <Text style={styles.emptyTransactionsText}>
-                {showAllTransactions ? 'No transactions recorded yet.' : 'No transactions for this card yet.'}
-              </Text>
-            </View>
+            <EmptyState
+              title="No transactions yet"
+              subtitle={showAllTransactions ? 'No transactions recorded yet.' : 'No transactions for this card yet.'}
+            />
           )}
         </View>
       </ScrollView>
@@ -530,7 +724,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
   return StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: theme.colors.background,
+      backgroundColor: 'transparent',
     },
     scrollView: {
       flex: 1,
@@ -553,7 +747,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     },
     userName: {
       fontSize: theme.typography.sizes.xl,
-      fontWeight: '700',
+      fontFamily: theme.fonts.bold,
       color: theme.colors.text,
       marginTop: 2,
     },
@@ -561,7 +755,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       width: 42,
       height: 42,
       borderRadius: 21,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderWidth: 1,
       borderColor: theme.colors.border,
       justifyContent: 'center',
@@ -570,7 +764,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     },
     avatarText: {
       fontSize: theme.typography.sizes.md,
-      fontWeight: '700',
+      fontFamily: theme.fonts.semibold,
       color: theme.colors.primary,
     },
     cardsSection: {
@@ -590,18 +784,16 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     },
     sectionTitle: {
       fontSize: theme.typography.sizes.sm,
-      fontWeight: '700',
+      fontFamily: theme.fonts.medium,
       color: theme.colors.textSecondary,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
     },
     walletCountChip: {
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.18)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderRadius: theme.radii.full,
       paddingHorizontal: 8,
       paddingVertical: 3,
       borderWidth: 1,
-      borderColor: theme.isDark ? 'rgba(99, 102, 241, 0.3)' : 'rgba(99, 102, 241, 0.2)',
+      borderColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
     },
     walletCountText: {
       fontSize: 10,
@@ -624,7 +816,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     deckPill: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderWidth: 1,
       borderColor: theme.colors.border,
       paddingVertical: 5,
@@ -633,7 +825,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       gap: 6,
     },
     deckPillActive: {
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderColor: theme.colors.primary,
     },
     deckPillDot: {
@@ -652,7 +844,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     },
     emptyCardContainer: {
       marginHorizontal: theme.spacing['2xl'],
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii['2xl'],
       padding: theme.spacing['3xl'],
       justifyContent: 'center',
@@ -677,7 +869,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       marginBottom: theme.spacing.lg,
     },
     summaryCard: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.xl,
       padding: theme.spacing.xl,
       borderWidth: 1,
@@ -723,7 +915,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       paddingLeft: 14,
     },
     viewCardBtn: {
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderRadius: theme.radii.full,
       paddingHorizontal: 8,
       paddingVertical: 3,
@@ -755,7 +947,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       marginBottom: 4,
     },
     tagPill: {
-      backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.06)' : '#F3F4F6',
+      backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.06)' : theme.colors.glass,
       borderRadius: 4,
       paddingHorizontal: 6,
       paddingVertical: 2,
@@ -794,7 +986,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     },
     creditLimitProgressBg: {
       height: 5,
-      backgroundColor: theme.isDark ? '#374151' : '#E5E7EB',
+      backgroundColor: theme.isDark ? theme.colors.glassStrong : theme.colors.glassStrong,
       borderRadius: 2.5,
       overflow: 'hidden',
     },
@@ -809,17 +1001,18 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     addTxCTAButton: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: theme.colors.primary,
+      backgroundColor: theme.colors.glass,
+      borderWidth: 1,
+      borderColor: theme.colors.glassBorder,
       borderRadius: theme.radii.xl,
       paddingVertical: 14,
       paddingHorizontal: theme.spacing.lg,
-      ...theme.shadows.md,
     },
     addTxIconCircle: {
       width: 34,
       height: 34,
       borderRadius: 17,
-      backgroundColor: 'rgba(255, 255, 255, 0.22)',
+      backgroundColor: theme.colors.accentSoft,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: theme.spacing.md,
@@ -827,7 +1020,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     addTxPlusIcon: {
       fontSize: 22,
       fontWeight: '600',
-      color: '#FFFFFF',
+      color: theme.colors.ink,
       marginTop: -2,
     },
     addTxTextCol: {
@@ -836,19 +1029,81 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     addTxMainTitle: {
       fontSize: theme.typography.sizes.sm,
       fontWeight: '700',
-      color: '#FFFFFF',
+      color: theme.colors.text,
     },
     addTxSubtitle: {
       fontSize: 11,
-      color: 'rgba(255, 255, 255, 0.82)',
+      color: theme.colors.textSecondary,
       marginTop: 1,
     },
     addTxChevron: {
       fontSize: 20,
       fontWeight: '700',
-      color: '#FFFFFF',
-      opacity: 0.8,
+      color: theme.colors.textTertiary,
       marginLeft: theme.spacing.sm,
+    },
+    headerDateLine: {
+      fontSize: theme.typography.sizes.sm,
+      color: theme.colors.textTertiary,
+      fontFamily: theme.fonts.regular,
+      marginTop: 2,
+    },
+    carouselGlow: {
+      position: 'absolute',
+      top: -30,
+      left: -40,
+      right: -40,
+      height: 360,
+    },
+    monthHeroWrap: {
+      marginHorizontal: theme.spacing['2xl'],
+      marginBottom: theme.spacing.xl,
+    },
+    monthHeroTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: theme.spacing.md,
+    },
+    monthHeroLabel: {
+      fontSize: theme.typography.sizes.sm,
+      fontFamily: theme.fonts.medium,
+      color: theme.colors.textSecondary,
+      marginBottom: 2,
+    },
+    sparkRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      gap: 4,
+      height: 30,
+    },
+    sparkBar: {
+      flex: 1,
+      borderRadius: 2,
+    },
+    dueSoonWrap: {
+      marginBottom: theme.spacing.xl,
+    },
+    dueSoonLabel: {
+      fontSize: theme.typography.sizes.sm,
+      fontFamily: theme.fonts.medium,
+      color: theme.colors.textSecondary,
+      paddingHorizontal: theme.spacing['2xl'],
+      marginBottom: theme.spacing.sm,
+    },
+    dueSoonRow: {
+      paddingHorizontal: theme.spacing['2xl'],
+      gap: theme.spacing.sm,
+    },
+    dueChip: {
+      borderWidth: 1,
+      borderRadius: theme.radii.full,
+      paddingHorizontal: theme.spacing.lg,
+      paddingVertical: theme.spacing.sm,
+    },
+    dueChipText: {
+      fontSize: theme.typography.sizes.sm,
+      fontFamily: theme.fonts.medium,
     },
     transactionsSection: {
       paddingHorizontal: theme.spacing['2xl'],
@@ -867,12 +1122,12 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       paddingVertical: 5,
       paddingHorizontal: 12,
       borderRadius: theme.radii.full,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderWidth: 1,
       borderColor: theme.colors.border,
     },
     filterChipActive: {
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderColor: theme.colors.primary,
     },
     filterChipText: {
@@ -885,7 +1140,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       fontWeight: '600',
     },
     transactionList: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.xl,
       paddingHorizontal: theme.spacing.lg,
       borderWidth: 1,
@@ -897,7 +1152,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       backgroundColor: theme.colors.border,
     },
     emptyTransactionsContainer: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.xl,
       paddingVertical: theme.spacing['2xl'],
       paddingHorizontal: theme.spacing.xl,
@@ -912,56 +1167,59 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
       color: theme.colors.textSecondary,
       textAlign: 'center',
     },
+    captureBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginHorizontal: theme.spacing['2xl'],
+      marginBottom: theme.spacing.md,
+      backgroundColor: theme.colors.ink,
+      borderWidth: 0,
+      borderRadius: theme.radii.xl,
+      paddingHorizontal: theme.spacing.lg,
+      paddingVertical: theme.spacing.md,
+    },
+    captureBannerText: {
+      color: theme.colors.onInk,
+      fontFamily: theme.fonts.semibold,
+      fontSize: theme.typography.sizes.sm,
+    },
+    captureBannerChevron: {
+      color: theme.colors.onInk,
+      fontSize: 18,
+    },
     quickWidgetsStrip: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       paddingHorizontal: theme.spacing['2xl'],
       gap: theme.spacing.md,
       marginBottom: theme.spacing.xl,
     },
     quickWidgetCard: {
-      flex: 1,
+      flexBasis: '29%',
+      flexGrow: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.xl,
-      paddingVertical: 10,
-      paddingHorizontal: 12,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
       borderWidth: 1,
-      borderColor: theme.colors.border,
+      borderColor: theme.colors.glassBorder,
       ...theme.shadows.sm,
-    },
-    quickWidgetExcelCard: {
-      borderColor: theme.isDark ? '#107C41' : '#A7F3D0',
     },
     quickWidgetIconBg: {
       width: 32,
       height: 32,
-      borderRadius: 16,
+      borderRadius: theme.radii.md,
       justifyContent: 'center',
       alignItems: 'center',
-      marginRight: 8,
-    },
-    quickWidgetEmoji: {
-      fontSize: 16,
-    },
-    quickWidgetTextCol: {
-      flex: 1,
+      marginRight: 10,
     },
     quickWidgetTitle: {
-      fontSize: 12,
-      fontWeight: '700',
+      fontSize: 13,
+      fontFamily: theme.fonts.semibold,
       color: theme.colors.text,
-    },
-    quickWidgetSubtitle: {
-      fontSize: 10,
-      color: theme.colors.textTertiary,
-      marginTop: 1,
-    },
-    quickWidgetChevron: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: theme.colors.textTertiary,
-      marginLeft: 4,
     },
   });
 };

@@ -18,12 +18,15 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
 import { useTransactionsStore } from '@/src/store/transactions';
+import { useAccountsStore } from '@/src/store/accounts';
+import { logActivity } from '@/src/services/activityLog';
 import { useCardsStore } from '@/src/store/cards';
 import { useCategoriesStore } from '@/src/store/categories';
 import { useStatementsStore } from '@/src/store/statements';
 import { useSettingsStore } from '@/src/store/settings';
+import { ScreenHeader } from '@/src/components/ui';
 
-type ExportCategory = 'all' | 'transactions' | 'cards' | 'statements';
+type ExportCategory = 'all' | 'transactions' | 'cards' | 'statements' | 'entries';
 type ExportFormat = 'csv' | 'json';
 
 export default function ExportScreen() {
@@ -33,6 +36,7 @@ export default function ExportScreen() {
   const router = useRouter();
 
   const { transactions } = useTransactionsStore();
+  const { accounts, entries } = useAccountsStore();
   const { cards } = useCardsStore();
   const { categories } = useCategoriesStore();
   const { statements } = useStatementsStore();
@@ -66,6 +70,8 @@ export default function ExportScreen() {
           exportData = { exportDate: new Date().toISOString(), cards };
         } else if (selectedCategory === 'statements') {
           exportData = { exportDate: new Date().toISOString(), statements };
+        } else if (selectedCategory === 'entries') {
+          exportData = { exportDate: new Date().toISOString(), accounts, accountEntries: entries };
         }
 
         const jsonString = JSON.stringify(exportData, null, 2);
@@ -130,6 +136,20 @@ export default function ExportScreen() {
           });
         }
 
+        if (selectedCategory === 'entries' || selectedCategory === 'all') {
+          if (selectedCategory === 'all') csvContent += '\n--- CASH & BANK ENTRIES ---\n';
+          csvContent += 'Date,Kind,Amount,Particular,Account,Category,Nature (Acche/Faltu),Notes\n';
+          entries.forEach((e) => {
+            const account = accounts.find((a) => a.id === e.accountId);
+            const accountName = account ? `${account.bankName ? account.bankName + ' ' : ''}${account.name}${account.lastFour ? ' (••' + account.lastFour + ')' : ''}` : 'Unknown';
+            const category = categories.find((c) => c.id === e.categoryId)?.name || '';
+            const nature = e.expenseNature === 'faltu' ? 'Faltu' : 'Acche';
+            const particular = `"${(e.particular || '').replace(/"/g, '""')}"`;
+            const notes = `"${(e.notes || '').replace(/"/g, '""')}"`;
+            csvContent += `${e.entryDate},${e.kind},${e.amount},${particular},"${accountName}","${category}",${nature},${notes}\n`;
+          });
+        }
+
         const fileUri = `${FileSystem.documentDirectory}${fileName}`;
         await FileSystem.writeAsStringAsync(fileUri, csvContent, {
           encoding: FileSystem.EncodingType.UTF8,
@@ -156,19 +176,7 @@ export default function ExportScreen() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen 
-        options={{
-          title: 'Export Data',
-          headerStyle: { backgroundColor: theme.colors.background },
-          headerShadowVisible: false,
-          headerTintColor: theme.colors.text,
-          headerLeft: () => (
-            <TouchableOpacity onPress={() => router.back()} style={{ paddingRight: 16 }}>
-              <Text style={{ fontSize: 24, color: theme.colors.text }}>←</Text>
-            </TouchableOpacity>
-          ),
-        }} 
-      />
+      <ScreenHeader title="Export" />
 
       <ScrollView
         style={styles.content}
@@ -212,6 +220,7 @@ export default function ExportScreen() {
               { id: 'transactions' as ExportCategory, title: 'Transactions Only', sub: `${transactions.length} expenses with Acche/Faltu`, icon: '💳' },
               { id: 'cards' as ExportCategory, title: 'Cards Only', sub: `${cards.length} cards & limits`, icon: '💳' },
               { id: 'statements' as ExportCategory, title: 'Statements Only', sub: `${statements.length} billing cycles`, icon: '📄' },
+              { id: 'entries' as ExportCategory, title: 'Cash & Bank Only', sub: `${entries.length} cash/bank entries`, icon: '🏦' },
             ].map((cat) => {
               const isSelected = selectedCategory === cat.id;
               return (
@@ -299,7 +308,7 @@ export default function ExportScreen() {
 const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: 'transparent',
   },
   content: {
     flex: 1,
@@ -309,7 +318,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     paddingBottom: 40,
   },
   heroCard: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.xl,
     padding: theme.spacing.xl,
     alignItems: 'center',
@@ -322,7 +331,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.18)' : '#EEF2FF',
+    backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: theme.spacing.md,
@@ -347,7 +356,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.lg,
     paddingVertical: theme.spacing.md,
     marginBottom: theme.spacing.xl,
@@ -391,7 +400,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   categoryCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.lg,
     padding: theme.spacing.md,
     borderWidth: 1.5,
@@ -399,7 +408,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     gap: 12,
   },
   categoryCardActive: {
-    backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
+    backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
     borderColor: theme.colors.primary,
   },
   categoryIcon: {
@@ -430,7 +439,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   },
   formatBtn: {
     flex: 1,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.lg,
     padding: theme.spacing.lg,
     alignItems: 'center',
@@ -438,7 +447,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     borderColor: theme.colors.border,
   },
   formatBtnActive: {
-    backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
+    backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
     borderColor: theme.colors.primary,
   },
   formatIcon: {
@@ -461,7 +470,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
     textAlign: 'center',
   },
   footer: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     paddingHorizontal: theme.spacing['2xl'],
     paddingTop: theme.spacing.md,
     paddingBottom: Math.max(insets.bottom, theme.spacing.lg),

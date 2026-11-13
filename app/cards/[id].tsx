@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'rea
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets, EdgeInsets } from 'react-native-safe-area-context';
+import { ScreenHeader } from '@/src/components/ui';
 
 import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
@@ -78,6 +79,7 @@ export default function CardDetailScreen() {
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Card Details" />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -149,7 +151,7 @@ export default function CardDetailScreen() {
 const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: 'transparent',
   },
   centerContainer: {
     flex: 1,
@@ -182,7 +184,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   cardContainer: {
     alignItems: 'center',
     paddingVertical: theme.spacing['2xl'],
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
     ...theme.shadows.sm,
@@ -214,7 +216,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   statBox: {
     flex: 1,
     minWidth: '45%',
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     padding: theme.spacing.lg,
     borderRadius: theme.radii.xl,
     ...theme.shadows.sm,
@@ -238,7 +240,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     padding: theme.spacing.lg,
     borderRadius: theme.radii.xl,
     marginBottom: theme.spacing.md,

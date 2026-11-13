@@ -196,7 +196,7 @@ const getStyles = (theme: AppTheme) =>
       flex: 1,
     },
     sheetContainer: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glassStrong,
       borderTopLeftRadius: 28,
       borderTopRightRadius: 28,
       maxHeight: SCREEN_HEIGHT * 0.78,
@@ -288,7 +288,7 @@ const getStyles = (theme: AppTheme) =>
       borderColor: theme.colors.border,
     },
     cardItemActive: {
-      backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.18)' : '#EEF2FF',
+      backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
       borderColor: theme.colors.primary,
     },
     miniCard: {

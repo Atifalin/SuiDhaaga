@@ -5,7 +5,8 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
+  TextInput,
+  Switch,
   Platform,
   StatusBar,
 } from 'react-native';
@@ -25,9 +26,26 @@ import {
   IconReceipt,
   IconInfo,
   IconUser,
+  IconCheck,
+  IconMessage,
+  IconBell,
+  IconScan,
+  IconSheet,
+  IconTrash,
 } from '@/src/components/common/Icons';
 
+import Constants from 'expo-constants';
 import { useSettingsStore } from '@/src/store/settings';
+import { useCapturesStore } from '@/src/store/captures';
+import { useAccountsStore } from '@/src/store/accounts';
+import { useCardsStore } from '@/src/store/cards';
+import { useTransactionsStore } from '@/src/store/transactions';
+import { useStatementsStore } from '@/src/store/statements';
+import { useSheetStore } from '@/src/store/sheet';
+import { getDatabase } from '@/src/database/database';
+import { useCaptureToggles } from '@/src/services/capture/useCaptureToggles';
+import { safeHapticImpact } from '@/src/utils/haptics';
+import { Sheet, ListRow, Button } from '@/src/components/ui';
 import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
 
@@ -39,6 +57,7 @@ interface SettingsItem {
   subtitle?: string;
   onPress: () => void;
   danger?: boolean;
+  switchValue?: boolean;
 }
 
 interface SettingsSection {
@@ -51,7 +70,46 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const styles = getStyles(theme, insets);
   const router = useRouter();
-  const { settings, updateSettings } = useSettingsStore();
+  const { settings, updateSettings, setAuthenticated } = useSettingsStore();
+  const { smsEnabled, notifEnabled, notifyOnCapture, toggleSms, toggleNotifications, toggleNotify } =
+    useCaptureToggles();
+  const pendingCaptures = useCapturesStore((s) => s.pendingCount);
+  const appVersion = Constants.expoConfig?.version ?? '1.0.0';
+  const [sheetPicker, setSheetPicker] = React.useState<{
+    title: string;
+    options: { label: string; selected: boolean; onSelect: () => void }[];
+  } | null>(null);
+  const [deleteAllVisible, setDeleteAllVisible] = React.useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = React.useState('');
+
+  const wipeAllData = async () => {
+    try {
+      const db = await getDatabase();
+      await db.execAsync(
+        'DELETE FROM transactions; DELETE FROM cards; DELETE FROM billing_statements; DELETE FROM captures; DELETE FROM sheet_cycles; DELETE FROM account_entries; DELETE FROM accounts; DELETE FROM activity_log;'
+      );
+      const now = new Date().toISOString();
+      await db.runAsync(
+        "INSERT OR IGNORE INTO accounts (id, type, name, created_at, updated_at) VALUES ('cash', 'cash', 'Cash', ?, ?)",
+        [now, now]
+      );
+      const { logActivity } = await import('@/src/services/activityLog');
+      await logActivity({ event: 'data_wiped', title: 'Deleted all data and started fresh' });
+      await Promise.allSettled([
+        useCardsStore.getState().loadCards(),
+        useTransactionsStore.getState().loadTransactions(),
+        useStatementsStore.getState().loadStatements(),
+        useCapturesStore.getState().loadCaptures(),
+        useSheetStore.getState().loadSheetData(),
+        useAccountsStore.getState().loadAll(),
+      ]);
+    } catch (e) {
+      console.error('Delete all data failed:', e);
+    } finally {
+      setDeleteConfirmText('');
+      setDeleteAllVisible(false);
+    }
+  };
 
   const sections: SettingsSection[] = [
     {
@@ -59,11 +117,19 @@ export default function SettingsScreen() {
       items: [
         {
           iconComponent: (c) => <IconCreditCard size={18} color={c} />,
-          iconBg: 'rgba(99, 102, 241, 0.12)',
-          iconColor: '#6366F1',
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
           title: 'Manage Cards',
-          subtitle: 'Add, edit, or remove cards',
+          subtitle: 'Cards & add-on cards',
           onPress: () => router.push('/cards'),
+        },
+        {
+          iconComponent: (c) => <IconReceipt size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: 'Statements & Bills',
+          subtitle: 'View statements and pay bills',
+          onPress: () => router.push('/statements'),
         },
       ],
     },
@@ -72,11 +138,24 @@ export default function SettingsScreen() {
       items: [
         {
           iconComponent: (c) => <IconTag size={18} color={c} />,
-          iconBg: 'rgba(168, 85, 247, 0.12)',
-          iconColor: '#A855F7',
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
           title: 'Manage Categories',
           subtitle: 'Customize expense categories',
           onPress: () => router.push('/categories'),
+        },
+      ],
+    },
+    {
+      title: 'Sheets',
+      items: [
+        {
+          iconComponent: (c) => <IconSheet size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: 'Manage Sheets',
+          subtitle: 'Sheet cycles & period manager',
+          onPress: () => router.push({ pathname: '/sheet', params: { manage: 'true' } } as any),
         },
       ],
     },
@@ -85,48 +164,33 @@ export default function SettingsScreen() {
       items: [
         {
           iconComponent: (c) => <IconDollar size={18} color={c} />,
-          iconBg: 'rgba(10, 185, 129, 0.12)',
-          iconColor: '#10B981',
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
           title: 'Currency',
           subtitle: `${settings.currency} (${settings.currencyCode})`,
-          onPress: () => {
-            Alert.alert('Select Currency', 'Choose your primary currency', [
-              { text: 'Cancel', style: 'cancel' },
-              { text: '₹ (INR)', onPress: () => updateSettings({ currency: '₹', currencyCode: 'INR' }) },
-              { text: '$ (USD)', onPress: () => updateSettings({ currency: '$', currencyCode: 'USD' }) },
-              { text: '€ (EUR)', onPress: () => updateSettings({ currency: '€', currencyCode: 'EUR' }) },
-            ]);
-          },
+          onPress: () => setSheetPicker({
+            title: 'Currency',
+            options: [
+              { label: '₹ (INR)', selected: settings.currencyCode === 'INR', onSelect: () => updateSettings({ currency: '₹', currencyCode: 'INR' }) },
+              { label: '$ (USD)', selected: settings.currencyCode === 'USD', onSelect: () => updateSettings({ currency: '$', currencyCode: 'USD' }) },
+              { label: '€ (EUR)', selected: settings.currencyCode === 'EUR', onSelect: () => updateSettings({ currency: '€', currencyCode: 'EUR' }) },
+            ],
+          }),
         },
         {
           iconComponent: (c) => <IconCalendar size={18} color={c} />,
-          iconBg: 'rgba(245, 158, 11, 0.12)',
-          iconColor: '#F59E0B',
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
           title: 'Date Format',
           subtitle: settings.dateFormat,
-          onPress: () => {
-            Alert.alert('Select Date Format', 'Choose how dates are displayed', [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'DD/MM/YYYY', onPress: () => updateSettings({ dateFormat: 'DD/MM/YYYY' }) },
-              { text: 'MM/DD/YYYY', onPress: () => updateSettings({ dateFormat: 'MM/DD/YYYY' }) },
-              { text: 'YYYY-MM-DD', onPress: () => updateSettings({ dateFormat: 'YYYY-MM-DD' }) },
-            ]);
-          },
-        },
-        {
-          iconComponent: (c) => <IconPalette size={18} color={c} />,
-          iconBg: 'rgba(236, 72, 153, 0.12)',
-          iconColor: '#EC4899',
-          title: 'Theme',
-          subtitle: settings.theme.charAt(0).toUpperCase() + settings.theme.slice(1),
-          onPress: () => {
-            Alert.alert('Select Theme', 'Choose app appearance', [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Light', onPress: () => updateSettings({ theme: 'light' }) },
-              { text: 'Dark', onPress: () => updateSettings({ theme: 'dark' }) },
-              { text: 'System', onPress: () => updateSettings({ theme: 'system' }) },
-            ]);
-          },
+          onPress: () => setSheetPicker({
+            title: 'Date Format',
+            options: [
+              { label: 'DD/MM/YYYY', selected: settings.dateFormat === 'DD/MM/YYYY', onSelect: () => updateSettings({ dateFormat: 'DD/MM/YYYY' }) },
+              { label: 'MM/DD/YYYY', selected: settings.dateFormat === 'MM/DD/YYYY', onSelect: () => updateSettings({ dateFormat: 'MM/DD/YYYY' }) },
+              { label: 'YYYY-MM-DD', selected: settings.dateFormat === 'YYYY-MM-DD', onSelect: () => updateSettings({ dateFormat: 'YYYY-MM-DD' }) },
+            ],
+          }),
         },
       ],
     },
@@ -135,31 +199,93 @@ export default function SettingsScreen() {
       items: [
         {
           iconComponent: (c) => <IconShield size={18} color={c} />,
-          iconBg: 'rgba(59, 130, 246, 0.12)',
-          iconColor: '#3B82F6',
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
           title: 'Biometric Unlock',
           subtitle: settings.biometricEnabled ? 'Enabled' : 'Disabled',
           onPress: () => {
             updateSettings({ biometricEnabled: !settings.biometricEnabled });
           },
+          switchValue: settings.biometricEnabled,
         },
         {
           iconComponent: (c) => <IconSettings size={18} color={c} />,
-          iconBg: 'rgba(20, 184, 166, 0.12)',
-          iconColor: '#14B8A6',
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
           title: 'Auto Lock',
           subtitle: settings.autoLock === 'immediately' ? 'Immediately' :
                     settings.autoLock === '1min' ? '1 Minute' :
                     settings.autoLock === '5min' ? '5 Minutes' : 'Disabled',
-          onPress: () => {
-            Alert.alert('Auto Lock', 'When should the app lock itself?', [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Immediately', onPress: () => updateSettings({ autoLock: 'immediately' }) },
-              { text: '1 Minute', onPress: () => updateSettings({ autoLock: '1min' }) },
-              { text: '5 Minutes', onPress: () => updateSettings({ autoLock: '5min' }) },
-              { text: 'Disabled', onPress: () => updateSettings({ autoLock: 'disabled' }) },
-            ]);
-          },
+          onPress: () => setSheetPicker({
+            title: 'Auto Lock',
+            options: [
+              { label: 'Immediately', selected: settings.autoLock === 'immediately', onSelect: () => updateSettings({ autoLock: 'immediately' }) },
+              { label: '1 Minute', selected: settings.autoLock === '1min', onSelect: () => updateSettings({ autoLock: '1min' }) },
+              { label: '5 Minutes', selected: settings.autoLock === '5min', onSelect: () => updateSettings({ autoLock: '5min' }) },
+              { label: 'Disabled', selected: settings.autoLock === 'disabled', onSelect: () => updateSettings({ autoLock: 'disabled' }) },
+            ],
+          }),
+        },
+        ...(settings.biometricEnabled
+          ? [{
+              iconComponent: (c: string) => <IconShield size={18} color={c} />,
+              iconBg: theme.colors.glass,
+              iconColor: theme.colors.text,
+              title: 'Lock Now',
+              subtitle: 'Lock the app immediately',
+              onPress: () => {
+                safeHapticImpact();
+                setAuthenticated(false);
+              },
+            }]
+          : []),
+      ],
+    },
+    {
+      title: 'Smart Capture',
+      items: [
+        {
+          iconComponent: (c) => <IconMessage size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: 'SMS Capture',
+          subtitle: 'Detect transactions from bank SMS',
+          onPress: () => toggleSms(!smsEnabled),
+          switchValue: smsEnabled,
+        },
+        {
+          iconComponent: (c) => <IconBell size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: 'Notification Capture',
+          subtitle: 'Detect transactions from app notifications',
+          onPress: () => toggleNotifications(!notifEnabled),
+          switchValue: notifEnabled,
+        },
+        {
+          iconComponent: (c) => <IconBell size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: 'Notify on Capture',
+          subtitle: 'Alert when a new transaction is detected',
+          onPress: () => toggleNotify(!notifyOnCapture),
+          switchValue: notifyOnCapture,
+        },
+        {
+          iconComponent: (c) => <IconReceipt size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: `Review Transactions${pendingCaptures > 0 ? ` (${pendingCaptures})` : ''}`,
+          subtitle: 'Captured items waiting for confirmation',
+          onPress: () => router.push('/captures'),
+        },
+        {
+          iconComponent: (c) => <IconScan size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: 'Auto Capture Settings',
+          subtitle: 'Permissions, cloud assist & inbox tools',
+          onPress: () => router.push('/settings/capture'),
         },
       ],
     },
@@ -168,27 +294,63 @@ export default function SettingsScreen() {
       items: [
         {
           iconComponent: (c) => <IconDatabase size={18} color={c} />,
-          iconBg: 'rgba(99, 102, 241, 0.12)',
-          iconColor: '#6366F1',
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
           title: 'Backup & Restore',
           subtitle: 'Export or import your data',
           onPress: () => router.push('/settings/backup'),
         },
         {
           iconComponent: (c) => <IconFileText size={18} color={c} />,
-          iconBg: 'rgba(10, 185, 129, 0.12)',
-          iconColor: '#10B981',
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
           title: 'Export Data',
           subtitle: 'CSV or JSON format',
           onPress: () => router.push('/settings/export'),
         },
         {
+          iconComponent: (c) => <IconDollar size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: 'Cash & Bank',
+          subtitle: 'Accounts, withdrawals & cash on hand',
+          onPress: () => router.push('/cash' as any),
+        },
+        {
+          iconComponent: (c) => <IconFileText size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: 'Activity Log',
+          subtitle: 'Everything the app did, in plain words',
+          onPress: () => router.push('/settings/activity' as any),
+        },
+        {
           iconComponent: (c) => <IconReceipt size={18} color={c} />,
-          iconBg: 'rgba(239, 68, 68, 0.12)',
-          iconColor: '#EF4444',
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: 'Transaction History',
+          subtitle: 'Browse all transactions',
+          onPress: () => router.push('/transactions/history'),
+        },
+        {
+          iconComponent: (c) => <IconReceipt size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
           title: 'Recently Deleted',
           subtitle: 'Recover or permanently delete items',
           onPress: () => router.push('/settings/trash'),
+        },
+        {
+          iconComponent: (c) => <IconTrash size={18} color={c} />,
+          iconBg: theme.colors.dangerSoft,
+          iconColor: theme.colors.danger,
+          title: 'Delete All Data',
+          subtitle: 'Wipe cards, transactions, sheets & captures',
+          onPress: () => {
+            setDeleteConfirmText('');
+            setDeleteAllVisible(true);
+          },
+          danger: true,
         },
       ],
     },
@@ -197,10 +359,10 @@ export default function SettingsScreen() {
       items: [
         {
           iconComponent: (c) => <IconInfo size={18} color={c} />,
-          iconBg: 'rgba(107, 114, 128, 0.12)',
-          iconColor: '#6B7280',
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
           title: 'About SuiDhaaga',
-          subtitle: 'Version 1.0.0',
+          subtitle: `Version ${appVersion}`,
           onPress: () => router.push('/settings/about'),
         },
       ],
@@ -270,7 +432,16 @@ export default function SettingsScreen() {
                       <Text style={styles.settingsItemSubtitle}>{item.subtitle}</Text>
                     ) : null}
                   </View>
-                  <Text style={styles.settingsItemChevron}>›</Text>
+                  {item.switchValue !== undefined ? (
+                    <Switch
+                      value={item.switchValue}
+                      onValueChange={item.onPress}
+                      trackColor={{ false: theme.colors.glassStrong, true: theme.colors.primary }}
+                      thumbColor={theme.colors.onInk}
+                    />
+                  ) : (
+                    <Text style={styles.settingsItemChevron}>›</Text>
+                  )}
                 </TouchableOpacity>
               ))}
             </View>
@@ -280,9 +451,53 @@ export default function SettingsScreen() {
         {/* App Version Footer */}
         <View style={styles.footerNote}>
           <Text style={styles.footerAppTitle}>SuiDhaaga</Text>
-          <Text style={styles.footerAppSubtitle}>Version 1.0.0 • Private & Local First</Text>
+          <Text style={styles.footerAppSubtitle}>Version {appVersion} • Private & Local First</Text>
         </View>
       </ScrollView>
+
+      <Sheet visible={deleteAllVisible} onClose={() => setDeleteAllVisible(false)} title="Delete all data?">
+        <Text style={styles.deleteWarnText}>
+          This permanently removes every card, transaction, statement, capture and sheet.
+          Categories and settings are kept. This cannot be undone.
+        </Text>
+        <Button
+          label="Back up first"
+          variant="secondary"
+          onPress={() => {
+            setDeleteAllVisible(false);
+            router.push('/settings/backup');
+          }}
+          style={{ marginBottom: 10 }}
+        />
+        <TextInput
+          style={styles.deleteInput}
+          placeholder="Type DELETE to confirm"
+          placeholderTextColor={theme.colors.textTertiary}
+          value={deleteConfirmText}
+          onChangeText={setDeleteConfirmText}
+          autoCapitalize="characters"
+        />
+        <Button
+          label="Delete everything"
+          variant="danger"
+          disabled={deleteConfirmText !== 'DELETE'}
+          onPress={() => {
+            safeHapticImpact();
+            wipeAllData();
+          }}
+        />
+      </Sheet>
+
+      <Sheet visible={!!sheetPicker} onClose={() => setSheetPicker(null)} title={sheetPicker?.title}>
+        {sheetPicker?.options.map((opt) => (
+          <ListRow
+            key={opt.label}
+            title={opt.label}
+            right={opt.selected ? <IconCheck size={18} color={theme.colors.primary} /> : undefined}
+            onPress={() => { opt.onSelect(); setSheetPicker(null); }}
+          />
+        ))}
+      </Sheet>
     </View>
   );
 }
@@ -301,7 +516,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
   return StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: theme.colors.background,
+      backgroundColor: 'transparent',
     },
     scrollView: {
       flex: 1,
@@ -323,7 +538,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     flexDirection: 'row',
     alignItems: 'center',
     marginHorizontal: theme.spacing['2xl'],
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.xl,
     padding: theme.spacing.xl,
     marginBottom: theme.spacing['2xl'],
@@ -335,7 +550,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
+    backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: theme.spacing.lg,
@@ -370,7 +585,7 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
   },
   sectionContent: {
     marginHorizontal: theme.spacing['2xl'],
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.glass,
     borderRadius: theme.radii.xl,
     overflow: 'hidden',
     borderWidth: 1,
@@ -413,8 +628,29 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => {
   },
   settingsItemChevron: {
     fontSize: 22,
-    color: theme.colors.textTertiary ?? '#9CA3AF',
+    color: theme.colors.textTertiary ?? theme.colors.textTertiary,
     fontWeight: '300',
+  },
+  deleteWarnText: {
+    fontSize: theme.typography.sizes.sm,
+    color: theme.colors.textSecondary,
+    fontFamily: theme.fonts.regular,
+    paddingHorizontal: theme.spacing['2xl'],
+    marginBottom: theme.spacing.lg,
+    lineHeight: 20,
+  },
+  deleteInput: {
+    marginHorizontal: theme.spacing['2xl'],
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radii.md,
+    paddingVertical: 10,
+    paddingHorizontal: theme.spacing.lg,
+    fontSize: theme.typography.sizes.md,
+    color: theme.colors.text,
+    fontFamily: theme.fonts.medium,
+    marginBottom: theme.spacing.lg,
+    backgroundColor: theme.colors.glass,
   },
   footerNote: {
     alignItems: 'center',

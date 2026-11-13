@@ -54,3 +54,4 @@ backupdb/
 # Binaries
 *.apk
 *.aab
+modules/*/android/build/

@@ -30,7 +30,7 @@ const getDueDateBadgeInfo = (
   if (paymentStatus === 'paid') {
     return {
       text: 'Paid ✓',
-      backgroundColor: theme.isDark ? 'rgba(16, 185, 129, 0.2)' : '#D1FAE5',
+      backgroundColor: theme.isDark ? theme.colors.positiveSoft : theme.colors.positiveSoft,
       textColor: theme.colors.secondary,
     };
   }
@@ -54,7 +54,7 @@ const getDueDateBadgeInfo = (
     const daysOverdue = Math.abs(diffDays);
     return {
       text: `Overdue by ${daysOverdue} ${daysOverdue === 1 ? 'day' : 'days'}`,
-      backgroundColor: theme.isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2',
+      backgroundColor: theme.isDark ? theme.colors.dangerSoft : theme.colors.dangerSoft,
       textColor: theme.colors.danger,
     };
   }
@@ -62,7 +62,7 @@ const getDueDateBadgeInfo = (
   if (diffDays === 0) {
     return {
       text: 'Due Today',
-      backgroundColor: theme.isDark ? 'rgba(245, 158, 11, 0.2)' : '#FEF3C7',
+      backgroundColor: theme.isDark ? theme.colors.warningSoft : theme.colors.warningSoft,
       textColor: theme.colors.warning,
     };
   }
@@ -70,14 +70,14 @@ const getDueDateBadgeInfo = (
   if (diffDays === 1) {
     return {
       text: 'Due Tomorrow',
-      backgroundColor: theme.isDark ? 'rgba(245, 158, 11, 0.2)' : '#FEF3C7',
+      backgroundColor: theme.isDark ? theme.colors.warningSoft : theme.colors.warningSoft,
       textColor: theme.colors.warning,
     };
   }
 
   return {
     text: `Due in ${diffDays} days`,
-    backgroundColor: theme.isDark ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
+    backgroundColor: theme.isDark ? theme.colors.accentSoft : theme.colors.accentSoft,
     textColor: theme.colors.primary,
   };
 };
@@ -360,7 +360,7 @@ const getStyles = (theme: AppTheme) =>
       color: theme.colors.primary,
     },
     emptyCard: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.lg,
       paddingHorizontal: theme.spacing.lg,
       paddingVertical: theme.spacing.md,
@@ -391,7 +391,7 @@ const getStyles = (theme: AppTheme) =>
       color: theme.colors.textTertiary,
     },
     tableCard: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.glass,
       borderRadius: theme.radii.xl,
       borderWidth: 1,
       borderColor: theme.colors.border,
@@ -478,7 +478,7 @@ const getStyles = (theme: AppTheme) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.03)' : '#F9FAFB',
+      backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.03)' : theme.colors.glass,
       paddingHorizontal: theme.spacing.lg,
       paddingVertical: 8,
       borderTopWidth: 1,

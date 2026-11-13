@@ -1,8 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { EXCEL_COLORS, GRID_DIMENSIONS } from '@/src/constants/excelTheme';
+import { EXCEL_COLORS, EXCEL_COLORS_DARK, useExcelColors, GRID_DIMENSIONS } from '@/src/constants/excelTheme';
 
 export const ExcelLeftHeader: React.FC = () => {
+  const C = useExcelColors();
+  const styles = getStyles(C);
   const rowNumWidth = GRID_DIMENSIONS.rowNumberWidth;
   const dateColWidth = GRID_DIMENSIONS.dateColWidth;
 
@@ -63,27 +65,27 @@ export const ExcelLeftHeader: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (C: typeof EXCEL_COLORS) => StyleSheet.create({
   container: {
     backgroundColor: '#FFFFFF',
     borderRightWidth: 1,
-    borderRightColor: EXCEL_COLORS.cellBorderDarker,
+    borderRightColor: C.cellBorderDarker,
     borderBottomWidth: 1,
-    borderBottomColor: EXCEL_COLORS.cellBorderDarker,
+    borderBottomColor: C.cellBorderDarker,
     zIndex: 20,
   },
   colLettersRow: {
     flexDirection: 'row',
     height: GRID_DIMENSIONS.colHeaderHeight,
-    backgroundColor: EXCEL_COLORS.columnHeaderBg,
+    backgroundColor: C.columnHeaderBg,
     borderBottomWidth: 1,
-    borderBottomColor: EXCEL_COLORS.columnHeaderBorder,
+    borderBottomColor: C.columnHeaderBorder,
   },
   colLetterCell: {
     justifyContent: 'center',
     alignItems: 'center',
     borderRightWidth: 1,
-    borderRightColor: EXCEL_COLORS.columnHeaderBorder,
+    borderRightColor: C.columnHeaderBorder,
   },
   colLetterText: {
     fontSize: 10,
@@ -93,14 +95,14 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     borderBottomWidth: 1,
-    borderBottomColor: EXCEL_COLORS.cellBorder,
+    borderBottomColor: C.cellBorder,
   },
   rowNumberCell: {
-    backgroundColor: EXCEL_COLORS.rowNumberBg,
+    backgroundColor: C.rowNumberBg,
     justifyContent: 'center',
     alignItems: 'center',
     borderRightWidth: 1,
-    borderRightColor: EXCEL_COLORS.rowNumberBorder,
+    borderRightColor: C.rowNumberBorder,
   },
   rowNumberText: {
     fontSize: 10,
@@ -117,7 +119,7 @@ const styles = StyleSheet.create({
     color: '#6B7280',
   },
   datesHeaderCell: {
-    backgroundColor: EXCEL_COLORS.variantHeaderBg,
+    backgroundColor: C.variantHeaderBg,
     justifyContent: 'center',
     alignItems: 'center',
   },

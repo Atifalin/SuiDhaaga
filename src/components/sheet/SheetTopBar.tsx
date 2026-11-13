@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
-import { EXCEL_COLORS } from '@/src/constants/excelTheme';
+import { EXCEL_COLORS, useExcelColors } from '@/src/constants/excelTheme';
 
 interface SheetTopBarProps {
   activeTab: 'sheet' | 'analytics';
@@ -8,6 +8,7 @@ interface SheetTopBarProps {
   onTabChange: (tab: 'sheet' | 'analytics') => void;
   onOpenQuickAdd: () => void;
   onOpenManage: () => void;
+  onNewSheet: () => void;
 }
 
 export const SheetTopBar: React.FC<SheetTopBarProps> = ({
@@ -16,7 +17,10 @@ export const SheetTopBar: React.FC<SheetTopBarProps> = ({
   onTabChange,
   onOpenQuickAdd,
   onOpenManage,
+  onNewSheet,
 }) => {
+  const C = useExcelColors();
+  const styles = getStyles(C);
   return (
     <View style={styles.container}>
       {/* 1. Top Ribbon Header */}
@@ -36,8 +40,12 @@ export const SheetTopBar: React.FC<SheetTopBarProps> = ({
         </View>
 
         <View style={styles.headerRightActions}>
+          <TouchableOpacity style={styles.manageBtn} onPress={onNewSheet} activeOpacity={0.8}>
+            <Text style={styles.manageBtnText}>+ Sheet</Text>
+          </TouchableOpacity>
+
           <TouchableOpacity style={styles.manageBtn} onPress={onOpenManage} activeOpacity={0.8}>
-            <Text style={styles.manageBtnText}>⚙️ Cycle</Text>
+            <Text style={styles.manageBtnText}>Cycle</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.quickAddBtn} onPress={onOpenQuickAdd} activeOpacity={0.85}>
@@ -53,7 +61,7 @@ export const SheetTopBar: React.FC<SheetTopBarProps> = ({
           onPress={() => onTabChange('sheet')}
         >
           <Text style={[styles.ribbonTabText, activeTab === 'sheet' && styles.ribbonTabTextActive]}>
-            📊 Grid Sheet
+            Grid Sheet
           </Text>
         </TouchableOpacity>
 
@@ -62,7 +70,7 @@ export const SheetTopBar: React.FC<SheetTopBarProps> = ({
           onPress={() => onTabChange('analytics')}
         >
           <Text style={[styles.ribbonTabText, activeTab === 'analytics' && styles.ribbonTabTextActive]}>
-            📈 Analytics
+            Analytics
           </Text>
         </TouchableOpacity>
       </View>
@@ -70,9 +78,9 @@ export const SheetTopBar: React.FC<SheetTopBarProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (C: typeof EXCEL_COLORS) => StyleSheet.create({
   container: {
-    backgroundColor: EXCEL_COLORS.topBarHeaderBg,
+    backgroundColor: C.topBarHeaderBg,
   },
   topHeader: {
     flexDirection: 'row',
@@ -141,7 +149,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   quickAddBtnText: {
-    color: EXCEL_COLORS.topBarHeaderBg,
+    color: C.topBarHeaderBg,
     fontSize: 11,
     fontWeight: '800',
   },
