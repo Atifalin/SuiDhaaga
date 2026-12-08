@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:orientation="vertical"
+  android:background="@drawable/widget_bg"
+  android:padding="10dp">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+
+    <TextView
+      android:id="@+id/open_app"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:text="SuiDhaaga"
+      android:textColor="@color/sui_widget_text"
+      android:textSize="15sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/btn_card"
+      android:layout_width="wrap_content"
+      android:layout_height="34dp"
+      android:minWidth="72dp"
+      android:background="@drawable/widget_button_primary"
+      android:gravity="center"
+      android:paddingHorizontal="10dp"
+      android:text="+ Card"
+      android:textColor="#FFFFFF"
+      android:textSize="12sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/btn_cash"
+      android:layout_width="wrap_content"
+      android:layout_height="34dp"
+      android:minWidth="72dp"
+      android:layout_marginStart="6dp"
+      android:background="@drawable/widget_button_soft"
+      android:gravity="center"
+      android:paddingHorizontal="10dp"
+      android:text="+ Cash"
+      android:textColor="@color/sui_widget_text"
+      android:textSize="12sp"
+      android:textStyle="bold" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:layout_marginTop="8dp"
+    android:orientation="horizontal">
+
+    <LinearLayout
+      android:id="@+id/stat_month"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1.15"
+      android:layout_marginEnd="5dp"
+      android:orientation="vertical"
+      android:gravity="center"
+      android:background="@drawable/widget_stat_bg">
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="THIS MONTH"
+        android:textColor="@color/sui_widget_faint"
+        android:textSize="9sp"
+        android:textStyle="bold" />
+      <TextView
+        android:id="@+id/month_amount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="₹0"
+        android:textColor="@color/sui_widget_text"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+      <TextView
+        android:id="@+id/today_amount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Today ₹0"
+        android:textColor="@color/sui_widget_muted"
+        android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:id="@+id/stat_cash"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:layout_marginHorizontal="2dp"
+      android:orientation="vertical"
+      android:gravity="center"
+      android:background="@drawable/widget_stat_bg">
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="CASH"
+        android:textColor="@color/sui_widget_faint"
+        android:textSize="9sp"
+        android:textStyle="bold" />
+      <TextView
+        android:id="@+id/cash_amount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="₹0"
+        android:textColor="@color/sui_widget_text"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+      <TextView
+        android:id="@+id/due_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="0 due soon"
+        android:textColor="@color/sui_widget_warning"
+        android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1.2"
+      android:layout_marginStart="5dp"
+      android:orientation="vertical"
+      android:gravity="center"
+      android:background="@drawable/widget_stat_bg">
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="ACCHE / FALTU"
+        android:textColor="@color/sui_widget_faint"
+        android:textSize="9sp"
+        android:textStyle="bold" />
+      <TextView
+        android:id="@+id/nature_amounts"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="₹0 / ₹0"
+        android:textColor="@color/sui_widget_text"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+      <TextView
+        android:id="@+id/top_category"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:text="No top category"
+        android:textColor="@color/sui_widget_muted"
+        android:textSize="11sp" />
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>

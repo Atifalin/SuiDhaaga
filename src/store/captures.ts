@@ -15,6 +15,7 @@ import { syncPending } from '@/src/services/capture/ingest';
 import { toLocalISODate } from '@/src/utils/dates';
 import { logActivity } from '@/src/services/activityLog';
 import { useAccountsStore } from '@/src/store/accounts';
+import { refreshHomeWidgets } from '@/src/services/widgets';
 
 interface CapturesState {
   captures: Capture[];
@@ -124,6 +125,7 @@ export const useCapturesStore = create<CapturesState>((set, get) => ({
           captureId: capture.id,
         });
         await get().loadCaptures();
+        refreshHomeWidgets();
         void useAccountsStore.getState().loadAll();
         return entry;
       }
@@ -160,6 +162,7 @@ export const useCapturesStore = create<CapturesState>((set, get) => ({
         captureId: capture.id,
       });
       await get().loadCaptures();
+      refreshHomeWidgets();
       return tx;
     } catch (error) {
       console.error('Failed to add capture as transaction:', error);

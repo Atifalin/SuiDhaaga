@@ -34,7 +34,7 @@ class SuiCaptureModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("SuiCapture")
 
-    Events("onShare", "onCaptureQueued")
+    Events("onShare", "onCaptureQueued", "onLaunchAction")
 
     OnCreate {
       instanceRef = WeakReference(this@SuiCaptureModule)
@@ -171,8 +171,14 @@ class SuiCaptureModule : Module() {
 
   private fun handleIntent(intent: Intent) {
     try {
+      val widgetAction = intent.getStringExtra("sui_launch_action")
+      if (!widgetAction.isNullOrBlank()) {
+        launchAction = widgetAction
+        sendEvent("onLaunchAction", mapOf("action" to widgetAction))
+      }
       if (intent.getStringExtra("sui_capture_action") == "open_captures") {
         launchAction = "open_captures"
+        sendEvent("onLaunchAction", mapOf("action" to "open_captures"))
       }
       if (intent.action == Intent.ACTION_SEND) {
         val type = intent.type ?: return

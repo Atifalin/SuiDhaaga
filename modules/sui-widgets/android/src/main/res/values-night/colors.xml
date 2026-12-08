@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="sui_widget_bg">#171714</color>
+  <color name="sui_widget_surface">#1F1F1C</color>
+  <color name="sui_widget_text">#F2EEE6</color>
+  <color name="sui_widget_muted">#A8A297</color>
+  <color name="sui_widget_faint">#6E695F</color>
+  <color name="sui_widget_primary">#7FB39A</color>
+  <color name="sui_widget_primary_soft">#337FB39A</color>
+  <color name="sui_widget_danger">#E08A70</color>
+  <color name="sui_widget_warning">#D9AE62</color>
+  <color name="sui_widget_border">#14FFFFFF</color>
+</resources>

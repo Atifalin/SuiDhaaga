@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="widget_quick_add_label">SuiDhaaga Quick Add</string>
+  <string name="widget_quick_add_description">Quickly add a cash or card transaction</string>
+  <string name="widget_quick_actions_label">SuiDhaaga Actions</string>
+  <string name="widget_quick_actions_description">Quick actions for expenses, cash and withdrawals</string>
+  <string name="widget_cash_label">SuiDhaaga Cash</string>
+  <string name="widget_cash_description">Cash balance with quick cash actions</string>
+  <string name="widget_overview_label">SuiDhaaga Overview</string>
+  <string name="widget_overview_description">Today, month, cash and upcoming dues</string>
+  <string name="widget_dashboard_label">SuiDhaaga Dashboard</string>
+  <string name="widget_dashboard_description">Spending dashboard with quick actions</string>
+</resources>

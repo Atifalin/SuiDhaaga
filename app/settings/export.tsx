@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -23,6 +23,8 @@ import { logActivity } from '@/src/services/activityLog';
 import { useCardsStore } from '@/src/store/cards';
 import { useCategoriesStore } from '@/src/store/categories';
 import { useStatementsStore } from '@/src/store/statements';
+import { useBillsStore } from '@/src/store/bills';
+import { useLoansStore } from '@/src/store/loans';
 import { useSettingsStore } from '@/src/store/settings';
 import { ScreenHeader } from '@/src/components/ui';
 
@@ -40,7 +42,14 @@ export default function ExportScreen() {
   const { cards } = useCardsStore();
   const { categories } = useCategoriesStore();
   const { statements } = useStatementsStore();
+  const { bills, occurrences: billOccurrences } = useBillsStore();
+  const { loans, entries: loanEntries } = useLoansStore();
   const { settings } = useSettingsStore();
+
+  useEffect(() => {
+    void useBillsStore.getState().loadAll();
+    void useLoansStore.getState().loadAll();
+  }, []);
 
   const [selectedCategory, setSelectedCategory] = useState<ExportCategory>('all');
   const [selectedFormat, setSelectedFormat] = useState<ExportFormat>('csv');
@@ -62,6 +71,10 @@ export default function ExportScreen() {
             transactions,
             categories,
             statements,
+            loans,
+            loanEntries,
+            bills,
+            billOccurrences,
             settings,
           };
         } else if (selectedCategory === 'transactions') {

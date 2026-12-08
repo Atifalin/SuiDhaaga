@@ -30,6 +30,7 @@ type SuiCaptureNativeModule = {
 type SuiCaptureEvents = {
   onShare: (share: SharedImage) => void;
   onCaptureQueued: () => void;
+  onLaunchAction: (event: { action: string }) => void;
 };
 
 let nativeModule: SuiCaptureNativeModule | null = null;
@@ -158,4 +159,8 @@ export function addShareListener(listener: (share: SharedImage) => void): EventS
 
 export function addCaptureQueuedListener(listener: () => void): EventSubscription | undefined {
   return emitter?.addListener('onCaptureQueued', listener);
+}
+
+export function addLaunchActionListener(listener: (action: string) => void): EventSubscription | undefined {
+  return emitter?.addListener('onLaunchAction', (event) => listener(event.action));
 }

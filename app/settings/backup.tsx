@@ -17,6 +17,8 @@ import { getDatabase, initializeDatabase, closeDatabase, reopenDatabase } from '
 import { runMigrations } from '@/src/database/migrations';
 import { logActivity } from '@/src/services/activityLog';
 import { useAccountsStore } from '@/src/store/accounts';
+import { useBillsStore } from '@/src/store/bills';
+import { useLoansStore } from '@/src/store/loans';
 
 export default function BackupScreen() {
   const theme = useAppTheme();
@@ -154,6 +156,8 @@ export default function BackupScreen() {
                 await loadTransactions();
                 await loadStatements();
                 await useAccountsStore.getState().loadAll();
+                await useBillsStore.getState().loadAll();
+                await useLoansStore.getState().loadAll();
                 void logActivity({ event: 'backup_restored', title: 'Restored data from a backup file', refType: 'backup' });
                 
                 Alert.alert('Success', 'Data restored successfully!', [

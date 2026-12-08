@@ -119,6 +119,17 @@ export default function CashAndBankScreen() {
           ))}
         </View>
 
+        <TouchableOpacity style={styles.loansLink} onPress={() => router.push('/cash/loans' as any)} activeOpacity={0.82}>
+          <View style={[styles.accountIcon, { backgroundColor: theme.colors.warningSoft }]}>
+            <IconDollar size={17} color={theme.colors.warning} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.loansTitle}>Loans</Text>
+            <Text style={styles.loansSub}>Separate borrowed/lent ledgers with reminders</Text>
+          </View>
+          <IconChevronRight size={18} color={theme.colors.textTertiary} />
+        </TouchableOpacity>
+
         {banks.map((acc) => (
           <TouchableOpacity
             key={acc.id}
@@ -290,6 +301,19 @@ const getStyles = (theme: AppTheme, insets: EdgeInsets) => StyleSheet.create({
   },
   actionIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   actionLabel: { fontSize: 11, color: theme.colors.text, fontWeight: '500' },
+  loansLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    backgroundColor: theme.colors.glass,
+    borderWidth: 1,
+    borderColor: theme.colors.glassBorder,
+    borderRadius: theme.radii.lg,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.lg,
+  },
+  loansTitle: { fontSize: theme.typography.sizes.md, color: theme.colors.text, fontWeight: '700' },
+  loansSub: { fontSize: theme.typography.sizes.xs, color: theme.colors.textSecondary, marginTop: 2 },
   accountRow: {
     flexDirection: 'row',
     alignItems: 'center',

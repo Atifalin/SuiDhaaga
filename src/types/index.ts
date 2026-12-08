@@ -216,6 +216,103 @@ export interface SpendingSummary {
   sixMonthTrend?: { month: string; total: number }[];
 }
 
+// Loans
+export type LoanDirection = 'borrowed' | 'lent';
+export type LoanStatus = 'active' | 'settled' | 'archived';
+export type LoanEntryKind = 'addition' | 'payment' | 'forgiveness' | 'adjustment';
+export type LoanRecurringReminder = 'none' | 'daily' | 'weekly' | 'monthly';
+
+export interface Loan {
+  id: string;
+  direction: LoanDirection;
+  personName: string;
+  principalAmount: number;
+  startDate: string; // local YYYY-MM-DD
+  dueDate?: string;  // local YYYY-MM-DD
+  status: LoanStatus;
+  reminderEnabled: boolean;
+  reminderTime: string; // HH:mm
+  reminderTone?: string;
+  reminderOffsets: number[]; // days before due date; 0 means due day
+  recurringReminder: LoanRecurringReminder;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LoanEntry {
+  id: string;
+  loanId: string;
+  kind: LoanEntryKind;
+  amount: number; // positive except adjustments, which may be signed
+  entryDate: string; // local YYYY-MM-DD
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LoanWithStats extends Loan {
+  outstanding: number;
+  paid: number;
+  forgiven: number;
+  progress: number; // 0..1
+  daysSinceStart: number;
+  daysUntilDue?: number;
+  lastActivityAt?: string;
+}
+
+// Recurring household/personal bills
+export type BillKind = 'rent' | 'electricity' | 'phone' | 'internet' | 'subscription' | 'emi' | 'custom';
+export type BillRecurrence = 'once' | 'weekly' | 'monthly' | 'yearly' | 'custom';
+export type BillPaymentMethod = 'cash' | 'bank' | 'card' | 'unspecified';
+export type BillOccurrenceStatus = 'pending' | 'paid' | 'skipped';
+
+export interface BillReminder {
+  id: string;
+  name: string;
+  kind: BillKind;
+  amount?: number;
+  amountVariable: boolean;
+  startDate: string; // first due date, local YYYY-MM-DD
+  recurrence: BillRecurrence;
+  interval: number; // used by weekly/monthly/yearly/custom-day recurrence
+  time: string; // HH:mm
+  reminderTone?: string;
+  reminderOffsets: number[];
+  paymentMethod: BillPaymentMethod;
+  autoCreateTransaction: boolean;
+  calendarSyncEnabled: boolean;
+  calendarId?: string;
+  calendarEventId?: string;
+  notes?: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BillOccurrence {
+  id: string;
+  billId: string;
+  dueDate: string; // local YYYY-MM-DD
+  amount?: number;
+  status: BillOccurrenceStatus;
+  paidAt?: string;
+  transactionId?: string;
+  accountEntryId?: string;
+  calendarEventId?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BillWithOccurrence extends BillReminder {
+  occurrence?: BillOccurrence;
+  daysUntilDue?: number;
+}
+
+// Daily reminder preferences are stored as keys in the settings table.
+export type DailyReminderTextMode = 'default' | 'funny' | 'custom';
+
 // Currency options
 export interface CurrencyOption {
   symbol: string;

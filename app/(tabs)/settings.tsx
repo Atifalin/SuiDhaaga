@@ -42,6 +42,8 @@ import { useCardsStore } from '@/src/store/cards';
 import { useTransactionsStore } from '@/src/store/transactions';
 import { useStatementsStore } from '@/src/store/statements';
 import { useSheetStore } from '@/src/store/sheet';
+import { useBillsStore } from '@/src/store/bills';
+import { useLoansStore } from '@/src/store/loans';
 import { getDatabase } from '@/src/database/database';
 import { useCaptureToggles } from '@/src/services/capture/useCaptureToggles';
 import { safeHapticImpact } from '@/src/utils/haptics';
@@ -86,7 +88,7 @@ export default function SettingsScreen() {
     try {
       const db = await getDatabase();
       await db.execAsync(
-        'DELETE FROM transactions; DELETE FROM cards; DELETE FROM billing_statements; DELETE FROM captures; DELETE FROM sheet_cycles; DELETE FROM account_entries; DELETE FROM accounts; DELETE FROM activity_log;'
+        'DELETE FROM transactions; DELETE FROM cards; DELETE FROM billing_statements; DELETE FROM captures; DELETE FROM sheet_cycles; DELETE FROM account_entries; DELETE FROM accounts; DELETE FROM activity_log; DELETE FROM loan_entries; DELETE FROM loans; DELETE FROM bill_occurrences; DELETE FROM bill_reminders;'
       );
       const now = new Date().toISOString();
       await db.runAsync(
@@ -102,6 +104,8 @@ export default function SettingsScreen() {
         useCapturesStore.getState().loadCaptures(),
         useSheetStore.getState().loadSheetData(),
         useAccountsStore.getState().loadAll(),
+        useBillsStore.getState().loadAll(),
+        useLoansStore.getState().loadAll(),
       ]);
     } catch (e) {
       console.error('Delete all data failed:', e);
@@ -286,6 +290,43 @@ export default function SettingsScreen() {
           title: 'Auto Capture Settings',
           subtitle: 'Permissions, cloud assist & inbox tools',
           onPress: () => router.push('/settings/capture'),
+        },
+      ],
+    },
+    {
+      title: 'Reminders & Widgets',
+      items: [
+        {
+          iconComponent: (c) => <IconBell size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: 'Daily Reminders',
+          subtitle: 'Times, tones, Funny 101 messages & smart skip',
+          onPress: () => router.push('/settings/reminders' as any),
+        },
+        {
+          iconComponent: (c) => <IconCalendar size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: 'Bills & Renewals',
+          subtitle: 'Rent, electricity, phone recharge & calendar sync',
+          onPress: () => router.push('/bills' as any),
+        },
+        {
+          iconComponent: (c) => <IconDollar size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: 'Loans',
+          subtitle: 'Borrowed and lent money ledgers',
+          onPress: () => router.push('/cash/loans' as any),
+        },
+        {
+          iconComponent: (c) => <IconScan size={18} color={c} />,
+          iconBg: theme.colors.glass,
+          iconColor: theme.colors.text,
+          title: 'Home-screen Widgets',
+          subtitle: 'Quick-add actions and dashboard widgets',
+          onPress: () => router.push('/settings/widgets' as any),
         },
       ],
     },

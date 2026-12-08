@@ -24,7 +24,7 @@ import { useCategoriesStore } from '@/src/store/categories';
 import { useStatementsStore } from '@/src/store/statements';
 import { useCapturesStore } from '@/src/store/captures';
 import { IconButton, SegmentedControl, GlassCard, EmptyState, AmountText, Badge } from '@/src/components/ui';
-import { IconDollar, IconFileText, IconInbox, IconPlus, IconScan, IconSheet } from '@/src/components/common/Icons';
+import { IconDollar, IconFileText, IconInbox, IconPlus, IconScan, IconSheet, IconCalendar } from '@/src/components/common/Icons';
 import { CreditCardCarousel } from '@/src/components/cards/CreditCardCarousel';
 import { TransactionRow } from '@/src/components/transactions/TransactionRow';
 import { IconCreditCard, IconReceipt, IconUser } from '@/src/components/common/Icons';
@@ -290,6 +290,20 @@ export default function HomeScreen() {
               <IconDollar size={20} color={theme.colors.text} />
             </View>
             <Text style={styles.quickWidgetTitle}>Cash</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickWidgetCard}
+            onPress={() => {
+              safeHapticSelection();
+              router.push('/bills' as any);
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.quickWidgetIconBg, { backgroundColor: theme.colors.warningSoft }]}>
+              <IconCalendar size={20} color={theme.colors.warning} />
+            </View>
+            <Text style={styles.quickWidgetTitle}>Bills</Text>
           </TouchableOpacity>
 
           <TouchableOpacity

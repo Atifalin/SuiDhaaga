@@ -341,5 +341,112 @@ export const runMigrations = async (db: SQLite.SQLiteDatabase): Promise<void> =>
       currentVersion = 8;
     });
   }
+
+  if (currentVersion < 9) {
+    await db.withTransactionAsync(async () => {
+      await db.runAsync(`
+        CREATE TABLE IF NOT EXISTS loans (
+          id TEXT PRIMARY KEY,
+          direction TEXT NOT NULL,
+          person_name TEXT NOT NULL,
+          principal_amount REAL NOT NULL,
+          start_date TEXT NOT NULL,
+          due_date TEXT,
+          status TEXT NOT NULL DEFAULT 'active',
+          reminder_enabled INTEGER DEFAULT 1,
+          reminder_time TEXT DEFAULT '19:00',
+          reminder_tone TEXT,
+          reminder_offsets TEXT DEFAULT '[7,1,0]',
+          recurring_reminder TEXT DEFAULT 'none',
+          notes TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+      await db.runAsync('CREATE INDEX IF NOT EXISTS idx_loans_status ON loans(status)');
+      await db.runAsync('CREATE INDEX IF NOT EXISTS idx_loans_due_date ON loans(due_date)');
+
+      await db.runAsync(`
+        CREATE TABLE IF NOT EXISTS loan_entries (
+          id TEXT PRIMARY KEY,
+          loan_id TEXT NOT NULL REFERENCES loans(id),
+          kind TEXT NOT NULL,
+          amount REAL NOT NULL,
+          entry_date TEXT NOT NULL,
+          notes TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+      await db.runAsync('CREATE INDEX IF NOT EXISTS idx_loan_entries_loan ON loan_entries(loan_id)');
+      await db.runAsync('CREATE INDEX IF NOT EXISTS idx_loan_entries_date ON loan_entries(entry_date)');
+
+      await db.runAsync(`
+        CREATE TABLE IF NOT EXISTS bill_reminders (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          kind TEXT NOT NULL DEFAULT 'custom',
+          amount REAL,
+          amount_variable INTEGER DEFAULT 0,
+          start_date TEXT NOT NULL,
+          recurrence TEXT NOT NULL DEFAULT 'monthly',
+          interval INTEGER DEFAULT 1,
+          time TEXT DEFAULT '09:00',
+          reminder_tone TEXT,
+          reminder_offsets TEXT DEFAULT '[1,0]',
+          payment_method TEXT DEFAULT 'unspecified',
+          auto_create_transaction INTEGER DEFAULT 0,
+          calendar_sync_enabled INTEGER DEFAULT 0,
+          calendar_id TEXT,
+          calendar_event_id TEXT,
+          notes TEXT,
+          active INTEGER DEFAULT 1,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+      await db.runAsync('CREATE INDEX IF NOT EXISTS idx_bill_reminders_active ON bill_reminders(active)');
+
+      await db.runAsync(`
+        CREATE TABLE IF NOT EXISTS bill_occurrences (
+          id TEXT PRIMARY KEY,
+          bill_id TEXT NOT NULL REFERENCES bill_reminders(id),
+          due_date TEXT NOT NULL,
+          amount REAL,
+          status TEXT NOT NULL DEFAULT 'pending',
+          paid_at TEXT,
+          transaction_id TEXT,
+          account_entry_id TEXT,
+          calendar_event_id TEXT,
+          notes TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          UNIQUE(bill_id, due_date)
+        )
+      `);
+      await db.runAsync('CREATE INDEX IF NOT EXISTS idx_bill_occurrences_bill ON bill_occurrences(bill_id)');
+      await db.runAsync('CREATE INDEX IF NOT EXISTS idx_bill_occurrences_due ON bill_occurrences(due_date)');
+      await db.runAsync('CREATE INDEX IF NOT EXISTS idx_bill_occurrences_status ON bill_occurrences(status)');
+
+      const reminderSettings = [
+        ['dailyReminderEnabled', 'true'],
+        ['dailyReminderTimes', '["19:00"]'],
+        ['dailyReminderDays', '[0,1,2,3,4,5,6]'],
+        ['dailyReminderTone', 'soft_chime'],
+        ['dailyReminderTextMode', 'default'],
+        ['dailyReminderCustomText', ''],
+        ['dailyReminderSmartSkip', 'true'],
+        ['dailyReminderVibrate', 'true'],
+        ['dailyReminderSnoozeMinutes', '60'],
+        ['preferredCalendarId', '']
+      ];
+      for (const [key, value] of reminderSettings) {
+        await db.runAsync('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', [key, value]);
+      }
+
+      await db.runAsync('INSERT INTO schema_version (version) VALUES (9)');
+      currentVersion = 9;
+    });
+  }
 };
 

@@ -3,7 +3,7 @@ import { Stack, useRouter, useSegments, ThemeProvider, DarkTheme as NavDarkTheme
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, PermissionsAndroid, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { initializeDatabase } from '@/src/database/database';
@@ -12,6 +12,7 @@ import { useCardsStore } from '@/src/store/cards';
 import { AppTheme } from '@/src/constants/theme';
 import { useAppTheme } from '@/src/hooks/useAppTheme';
 import { useCaptureSync } from '@/src/services/capture/useCaptureSync';
+import { syncNativeReminders } from '@/src/services/reminders';
 import { usePendingRouteStore } from '@/src/store/captures';
 import * as SuiCapture from '@/modules/sui-capture';
 import { Backdrop } from '@/src/components/ui';
@@ -82,6 +83,30 @@ export default function RootLayout() {
   );
 }
 
+const routeForLaunchAction = (action: string): { pathname: string; params?: Record<string, string> } | null => {
+  switch (action) {
+    case 'open_captures':
+      return { pathname: '/captures' };
+    case 'add_card':
+      return { pathname: '/transactions/add' };
+    case 'add_cash':
+      return { pathname: '/cash/add', params: { kind: 'spend', accountId: 'cash' } };
+    case 'withdraw':
+      return { pathname: '/cash/add', params: { kind: 'withdrawal' } };
+    case 'open_cash':
+      return { pathname: '/cash' };
+    case 'open_dashboard':
+      return { pathname: '/dashboard' };
+    case 'open_bills':
+      return { pathname: '/bills' };
+    case 'open_loans':
+      return { pathname: '/cash/loans' };
+    case 'open_home':
+    default:
+      return action === 'open_home' ? { pathname: '/' } : null;
+  }
+};
+
 function RootLayoutNav() {
   const theme = useAppTheme();
   const styles = getStyles(theme);
@@ -94,6 +119,13 @@ function RootLayoutNav() {
 
   const unlocked = isAuthenticated || !settings.biometricEnabled;
   useCaptureSync(unlocked);
+
+  useEffect(() => {
+    if (Platform.OS === 'android' && Platform.Version >= 33) {
+      void PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+    }
+    void syncNativeReminders();
+  }, []);
 
   const navBase = theme.isDark ? NavDarkTheme : NavLightTheme;
   const navTheme = {
@@ -116,14 +148,20 @@ function RootLayoutNav() {
       const share = SuiCapture.getInitialShare();
       if (share) setPendingShare(share);
       const action = SuiCapture.getLaunchAction();
-      if (action === 'open_captures') setPendingLaunchAction('open_captures');
+      if (action && routeForLaunchAction(action)) setPendingLaunchAction(action);
     } catch {
       // module unavailable
     }
     const sub = SuiCapture.addShareListener((share) => {
       setPendingShare(share);
     });
-    return () => sub?.remove();
+    const launchSub = SuiCapture.addLaunchActionListener((action) => {
+      if (routeForLaunchAction(action)) setPendingLaunchAction(action);
+    });
+    return () => {
+      sub?.remove();
+      launchSub?.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -134,9 +172,10 @@ function RootLayoutNav() {
     if (pendingShare) {
       setPendingShare(null);
       router.push({ pathname: '/captures/scan', params: { uri: pendingShare.uri } });
-    } else if (pendingLaunchAction === 'open_captures') {
+    } else if (pendingLaunchAction) {
+      const route = routeForLaunchAction(pendingLaunchAction);
       setPendingLaunchAction(null);
-      router.push('/captures');
+      if (route) router.push(route as any);
     }
   }, [isReady, unlocked, settings.hasCompletedOnboarding, pendingShare, pendingLaunchAction, segments]);
 

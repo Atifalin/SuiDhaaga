@@ -16,6 +16,7 @@ import { getAllCategories } from '@/src/database/queries/categories';
 import { getAccountSpendingSummary, getAccountSpendingTotal } from '@/src/database/queries/accounts';
 import { logActivity } from '@/src/services/activityLog';
 import { getTransactionById } from '@/src/database/queries/transactions';
+import { refreshHomeWidgets } from '@/src/services/widgets';
 
 interface TransactionsState {
   transactions: Transaction[];
@@ -189,6 +190,7 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
         captureId: transaction.captureId,
         data: { source: transaction.source || 'manual' },
       });
+      refreshHomeWidgets();
       await get().loadTransactions();
       return newTx;
     } catch (error) {
@@ -213,6 +215,7 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
         refId: id,
         data: { before: before ? { amount: before.amount, particular: before.particular, date: before.transactionDate } : null, after: after ? { amount: after.amount, particular: after.particular, date: after.transactionDate } : null },
       });
+      refreshHomeWidgets();
       await get().loadTransactions();
     } catch (error) {
       console.error('Failed to update transaction:', error);
@@ -234,6 +237,7 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
         refType: 'transaction',
         refId: id,
       });
+      refreshHomeWidgets();
       await get().loadTransactions();
       await get().loadDeletedTransactions();
     } catch (error) {
@@ -256,6 +260,7 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
         refType: 'transaction',
         refId: id,
       });
+      refreshHomeWidgets();
       await get().loadTransactions();
       await get().loadDeletedTransactions();
     } catch (error) {
@@ -278,6 +283,7 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
         refType: 'transaction',
         refId: id,
       });
+      refreshHomeWidgets();
       await get().loadDeletedTransactions();
     } catch (error) {
       console.error('Failed to permanently delete transaction:', error);

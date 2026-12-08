@@ -21,6 +21,7 @@ import { updateCapture } from '@/src/database/queries/captures';
 import { getCaptures as getCapturesQuery } from '@/src/database/queries/captures';
 import { toLocalISODate } from '@/src/utils/dates';
 import { logActivity } from '@/src/services/activityLog';
+import { refreshHomeWidgets } from '@/src/services/widgets';
 
 // Balance rule: apply a delta to a bank account's stored balance only when the
 // balance is known and the entry's date is >= balance_as_of.
@@ -74,6 +75,7 @@ export const useAccountsStore = create<AccountsState>((set, get) => ({
         getCashOnHand(db),
       ]);
       set({ accounts, entries, cashOnHand, isLoading: false });
+      refreshHomeWidgets();
     } catch (e) {
       console.error('Failed to load accounts:', e);
       set({ isLoading: false });
